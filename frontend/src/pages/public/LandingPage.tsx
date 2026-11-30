@@ -199,10 +199,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Primary Action Buttons */}
             <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
               <button
-                onClick={onGoToLogin}
-                className="flex items-center space-x-2 px-7 py-3.5 rounded-xl bg-brand-primary hover:bg-brand-primary/90 text-white text-sm sm:text-base font-bold shadow-md hover:shadow-lg hover:scale-[1.02] transition-all"
+                onClick={() => {
+                  if (isLoggedIn && onReturnToConsole) {
+                    onReturnToConsole();
+                  } else if (onGoToLogin) {
+                    onGoToLogin();
+                  }
+                }}
+                className="flex items-center space-x-2 px-7 py-3.5 rounded-xl bg-brand-primary hover:bg-brand-primary/90 text-white text-sm sm:text-base font-bold shadow-md hover:shadow-lg hover:scale-[1.02] transition-all cursor-pointer"
               >
-                <span>Launch Security Console</span>
+                <span>{isLoggedIn ? 'Return to Security Console' : 'Launch Security Console'}</span>
                 <ChevronRight className="w-5 h-5" />
               </button>
 
