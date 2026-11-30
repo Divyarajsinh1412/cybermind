@@ -422,6 +422,33 @@ async function initializeDatabase() {
       status: 'active'
     },
     {
+      id: 'usr-business-direct',
+      email: 'business@cybermind.com',
+      password_hash: defaultPasswordHash,
+      full_name: 'Rajesh Singhania (Business Owner)',
+      role_id: 'role-business-owner',
+      organization_id: 'org-business-01',
+      status: 'active'
+    },
+    {
+      id: 'usr-examiner-direct',
+      email: 'examiner@cybermind.com',
+      password_hash: defaultPasswordHash,
+      full_name: 'Dr. Aris Thorne (Chief Invigilator)',
+      role_id: 'role-examiner',
+      organization_id: 'org-academic-01',
+      status: 'active'
+    },
+    {
+      id: 'usr-admin-direct',
+      email: 'admin@cybermind.com',
+      password_hash: defaultPasswordHash,
+      full_name: 'Vikramaditya Rao (Lead IT Systems Engineer)',
+      role_id: 'role-it-admin',
+      organization_id: 'org-enterprise-01',
+      status: 'active'
+    },
+    {
       id: 'usr-it-admin',
       email: 'it.admin@cybermind.local',
       password_hash: defaultPasswordHash,

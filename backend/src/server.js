@@ -114,19 +114,52 @@ try {
   app.use('/api/ptdl', require('./routes/ptdlRoutes'));
 } catch (e) {}
 
+// Serve Static Frontend Assets in Production / Render
+const path = require('path');
+const fs = require('fs');
+const frontendDist = path.resolve(__dirname, '../../frontend/dist');
+if (fs.existsSync(frontendDist)) {
+  app.use(express.static(frontendDist));
+  app.get('*', (req, res, next) => {
+    // Pass API and WebSocket routes through
+    if (req.path.startsWith('/api') || req.path.startsWith('/ws')) {
+      return next();
+    }
+    res.sendFile(path.join(frontendDist, 'index.html'));
+  });
+  logger.info(`[Production] Serving static frontend build from ${frontendDist}`);
+}
+
 // Central Error Handler
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
+const HOST = process.env.HOST || '0.0.0.0';
 
 if (require.main === module) {
-  server.listen(PORT, () => {
-    logger.info(`=======================================================`);
-    logger.info(`🛡️  CYBERMIND SECURITY PLATFORM BACKEND STARTED`);
-    logger.info(`📡 Server running on http://127.0.0.1:${PORT}`);
-    logger.info(`🔔 WebSocket Alert Stream on ws://127.0.0.1:${PORT}/ws/alerts`);
-    logger.info(`=======================================================`);
-  });
+  (async () => {
+    // Auto-initialize SQLite database if running on a fresh deployment (e.g. Render)
+    try {
+      const { db } = require('./config/database');
+      const hasUsers = await db.schema.hasTable('users');
+      if (!hasUsers) {
+        logger.info('🚀 [Render/Production] Database schema missing. Initializing database tables and seed data...');
+        const initializeDatabase = require('../database/initDb');
+        await initializeDatabase();
+        logger.info('✅ [Render/Production] Database initialized successfully.');
+      }
+    } catch (dbInitErr) {
+      logger.warn(`Database check note: ${dbInitErr.message}`);
+    }
+
+    server.listen(PORT, HOST, () => {
+      logger.info(`=======================================================`);
+      logger.info(`🛡️  CYBERMIND SECURITY PLATFORM BACKEND STARTED`);
+      logger.info(`📡 Server running on http://${HOST}:${PORT}`);
+      logger.info(`🔔 WebSocket Alert Stream on ws://${HOST}:${PORT}/ws/alerts`);
+      logger.info(`=======================================================`);
+    });
+  })();
 }
 
 module.exports = { app, server, broadcastAlert };

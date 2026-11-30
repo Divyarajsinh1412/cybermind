@@ -1,0 +1,24 @@
+# Render Blueprint for CyberMind Enterprise Platform
+# https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: cybermind-enterprise
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: HOST
+        value: 0.0.0.0
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_TYPE
+        value: sqlite
+      - key: DB_SQLITE_PATH
+        value: database/cybermind.sqlite

@@ -26,6 +26,11 @@ if (dbType === 'mysql') {
     '../../',
     process.env.DB_SQLITE_PATH || 'database/cybermind.sqlite'
   );
+  const fs = require('fs');
+  const dbDir = path.dirname(sqliteFile);
+  if (!fs.existsSync(dbDir)) {
+    fs.mkdirSync(dbDir, { recursive: true });
+  }
   dbConfig = {
     client: 'sqlite3',
     connection: {
