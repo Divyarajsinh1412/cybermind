@@ -509,59 +509,65 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
       )}
 
       {/* 4. CLEAN HORIZONTAL SUMMARY SECTION */}
-      <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
-        <div className="bg-white border border-border rounded-lg p-3.5 shadow-xs">
-          <p className="text-[11px] font-medium text-content-tertiary">Total Registered</p>
-          <div className="flex items-baseline space-x-1.5 mt-1">
-            <span className="text-xl font-semibold text-content-primary">{students.length || 30}</span>
-            <span className="text-[10px] text-content-secondary">Students</span>
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
+        <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-all">
+          <p className="text-[11px] font-bold text-content-tertiary uppercase tracking-wider">Total Registered</p>
+          <div className="flex items-baseline space-x-2 mt-1.5">
+            <span className="text-2xl font-black text-content-primary">{students.length || 30}</span>
+            <span className="text-xs text-content-secondary font-medium">Students</span>
           </div>
+          <p className="text-[11px] text-content-tertiary mt-1">Total lab roster</p>
         </div>
 
-        <div className="bg-white border border-border rounded-lg p-3.5 shadow-xs">
-          <p className="text-[11px] font-medium text-content-tertiary">Connected Desks</p>
-          <div className="flex items-baseline space-x-1.5 mt-1">
-            <span className="text-xl font-semibold text-content-primary">{labSystems.length || 30}</span>
-            <span className="text-[10px] text-status-success font-medium">100% Online</span>
+        <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-all">
+          <p className="text-[11px] font-bold text-content-tertiary uppercase tracking-wider">Connected Desks</p>
+          <div className="flex items-baseline space-x-2 mt-1.5">
+            <span className="text-2xl font-black text-content-primary">{labSystems.length || 30}</span>
+            <span className="text-xs text-status-success font-bold">100% Online</span>
           </div>
+          <p className="text-[11px] text-content-tertiary mt-1">Live agent connectivity</p>
         </div>
 
-        <div className="bg-white border border-border rounded-lg p-3.5 shadow-xs">
-          <p className="text-[11px] font-medium text-content-tertiary">Normal Systems</p>
-          <div className="flex items-baseline space-x-1.5 mt-1">
-            <span className="text-xl font-semibold text-status-success">{normalCount}</span>
-            <span className="text-[10px] text-content-secondary">Compliant</span>
+        <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-all">
+          <p className="text-[11px] font-bold text-content-tertiary uppercase tracking-wider">Normal Systems</p>
+          <div className="flex items-baseline space-x-2 mt-1.5">
+            <span className="text-2xl font-black text-status-success">{normalCount}</span>
+            <span className="text-xs text-content-secondary font-medium">Compliant</span>
           </div>
+          <p className="text-[11px] text-content-tertiary mt-1">Zero security flags</p>
         </div>
 
-        <div className="bg-white border border-border rounded-lg p-3.5 shadow-xs">
-          <p className="text-[11px] font-medium text-content-tertiary">Requiring Attention</p>
-          <div className="flex items-baseline space-x-1.5 mt-1">
-            <span className={`text-xl font-semibold ${suspiciousCount > 0 ? 'text-status-warning' : 'text-content-primary'}`}>
+        <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-all">
+          <p className="text-[11px] font-bold text-content-tertiary uppercase tracking-wider">Requiring Attention</p>
+          <div className="flex items-baseline space-x-2 mt-1.5">
+            <span className={`text-2xl font-black ${suspiciousCount > 0 ? 'text-status-warning' : 'text-content-primary'}`}>
               {suspiciousCount}
             </span>
-            <span className="text-[10px] text-content-secondary">Anomalous</span>
+            <span className="text-xs text-content-secondary font-medium">Anomalous</span>
           </div>
+          <p className="text-[11px] text-content-tertiary mt-1">Invigilator review</p>
         </div>
 
-        <div className="bg-white border border-border rounded-lg p-3.5 shadow-xs">
-          <p className="text-[11px] font-medium text-content-tertiary">Open Incidents</p>
-          <div className="flex items-baseline space-x-1.5 mt-1">
-            <span className={`text-xl font-semibold ${violationCount > 0 ? 'text-status-critical' : 'text-content-primary'}`}>
+        <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-all">
+          <p className="text-[11px] font-bold text-content-tertiary uppercase tracking-wider">Open Incidents</p>
+          <div className="flex items-baseline space-x-2 mt-1.5">
+            <span className={`text-2xl font-black ${violationCount > 0 ? 'text-status-critical' : 'text-content-primary'}`}>
               {violationCount}
             </span>
-            <span className="text-[10px] text-content-secondary">Violations</span>
+            <span className="text-xs text-content-secondary font-medium">Violations</span>
           </div>
+          <p className="text-[11px] text-content-tertiary mt-1">Active breaches</p>
         </div>
 
-        <div className="bg-white border border-border rounded-lg p-3.5 shadow-xs">
-          <p className="text-[11px] font-medium text-content-tertiary">Locked Systems</p>
-          <div className="flex items-baseline space-x-1.5 mt-1">
-            <span className={`text-xl font-semibold ${lockedCount > 0 ? 'text-status-critical' : 'text-content-primary'}`}>
+        <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-all">
+          <p className="text-[11px] font-bold text-content-tertiary uppercase tracking-wider">Locked Systems</p>
+          <div className="flex items-baseline space-x-2 mt-1.5">
+            <span className={`text-2xl font-black ${lockedCount > 0 ? 'text-status-critical' : 'text-content-primary'}`}>
               {lockedCount}
             </span>
-            <span className="text-[10px] text-content-secondary">Isolated</span>
+            <span className="text-xs text-content-secondary font-medium">Isolated</span>
           </div>
+          <p className="text-[11px] text-content-tertiary mt-1">Restricted workstations</p>
         </div>
       </div>
 
@@ -725,8 +731,8 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
               </div>
             </div>
 
-            {/* 30-PC Grid: 5 Rows x 6 Workstations */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3.5">
+            {/* 30-PC Grid: 5 Rows x 6 Workstations with responsive breakpoint breathing space */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-3.5">
               {filteredSystems.map((sys) => {
                 const student = sys.assignedStudent;
                 const isViolation = sys.status === 'violation';
@@ -785,20 +791,22 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
                           {student?.name ? student.name.charAt(0).toUpperCase() : 'V'}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="font-bold text-content-primary text-xs sm:text-[13px] truncate leading-tight">
+                          <p className="font-bold text-content-primary text-xs truncate leading-tight">
                             {student?.name || 'Vacant Desk'}
                           </p>
-                          <p className="font-mono text-[11px] text-content-tertiary truncate">
+                          <p className="font-mono text-[10px] sm:text-[11px] text-content-tertiary truncate">
                             {student?.rollNumber || 'Unassigned'}
                           </p>
                         </div>
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-border/80 flex items-center justify-between text-xs">
-                      <span className="text-content-secondary font-mono text-[11px]">{sys.ip_address}</span>
+                    <div className="pt-2 border-t border-border/80 flex items-center justify-between gap-1.5 text-xs">
+                      <span className="text-content-secondary font-mono text-[10px] sm:text-[11px] truncate min-w-0" title={sys.ip_address}>
+                        {sys.ip_address}
+                      </span>
                       <span
-                        className={`font-bold uppercase tracking-wider text-[10px] px-2 py-0.5 rounded-full ${
+                        className={`font-extrabold uppercase tracking-wider text-[9px] px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap ${
                           isViolation || isLocked
                             ? 'bg-status-criticalBg text-status-critical border border-status-criticalBorder'
                             : isSuspicious

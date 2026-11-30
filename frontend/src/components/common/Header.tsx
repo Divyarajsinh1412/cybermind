@@ -185,7 +185,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="hidden sm:flex items-center p-1 bg-surface-subtle border border-border rounded-xl shrink-0">
           <button
             onClick={() => setActiveEnv('academic')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               activeEnv === 'academic'
                 ? 'bg-white text-brand-primary shadow-xs font-bold'
                 : 'text-content-secondary hover:text-content-primary'
@@ -199,7 +199,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={() => setActiveEnv('business')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               activeEnv === 'business'
                 ? 'bg-white text-brand-primary shadow-xs font-bold'
                 : 'text-content-secondary hover:text-content-primary'
@@ -213,7 +213,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={() => setActiveEnv('it_operations')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               activeEnv === 'it_operations'
                 ? 'bg-white text-brand-primary shadow-xs font-bold'
                 : 'text-content-secondary hover:text-content-primary'
@@ -227,7 +227,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={() => setActiveEnv('network_protection')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               activeEnv === 'network_protection'
                 ? 'bg-white text-brand-primary shadow-xs font-bold'
                 : 'text-content-secondary hover:text-content-primary'
@@ -241,8 +241,8 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Middle: Compact Quick Search */}
-      <div className="hidden lg:flex items-center max-w-[170px] xl:max-w-[220px] w-full mx-2 xl:mx-3 shrink min-w-0">
+      {/* Middle: Optional Search Bar (Visible on ultra-wide 2xl screens only to guarantee zero crowding) */}
+      <div className="hidden 2xl:flex items-center max-w-[200px] w-full mx-3 shrink min-w-0">
         <div className="relative w-full">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-content-tertiary" />
           <input
@@ -265,10 +265,10 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={onOpenPlatformGuide}
             title="About CyberMind & Platform Guide"
-            className="hidden sm:flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100/80 text-brand-primary text-xs font-bold transition shadow-2xs shrink-0"
+            className="hidden sm:flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100/80 text-brand-primary text-xs font-bold transition shadow-2xs shrink-0 whitespace-nowrap"
           >
             <Info className="w-4 h-4 text-brand-primary shrink-0" />
-            <span>Platform Guide</span>
+            <span className="whitespace-nowrap">Platform Guide</span>
           </button>
         )}
 

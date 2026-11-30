@@ -53,32 +53,31 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onSelectView, onOp
   const isITRole = isSuperAdmin || role === 'IT Administrator' || role === 'Security Analyst' || role === 'SOC Lead';
 
   return (
-    <aside className="w-72 bg-white border-r border-border flex flex-col justify-between shrink-0 select-none text-content-secondary font-sans text-sm">
-      {/* Brand Header */}
-      <div>
-        <div className="p-5 border-b border-border">
-          <div className="flex items-center space-x-3">
-            <div className="w-9 h-9 rounded-xl bg-brand-primary text-white flex items-center justify-center shadow-xs">
-              <Shield className="w-5 h-5" />
+    <aside className="w-72 bg-white border-r border-border flex flex-col h-full shrink-0 select-none text-content-secondary font-sans text-sm overflow-hidden">
+      {/* Brand Header - Permanently Pinned */}
+      <div className="p-5 border-b border-border shrink-0 bg-white">
+        <div className="flex items-center space-x-3">
+          <div className="w-9 h-9 rounded-xl bg-brand-primary text-white flex items-center justify-center shadow-xs shrink-0">
+            <Shield className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center space-x-2">
+              <span className="font-bold tracking-tight text-content-primary text-base font-sans">
+                CyberMind
+              </span>
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-brand-50 text-brand-primary border border-brand-200">
+                Enterprise
+              </span>
             </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <span className="font-bold tracking-tight text-content-primary text-base font-sans">
-                  CyberMind
-                </span>
-                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-brand-50 text-brand-primary border border-brand-200">
-                  Enterprise
-                </span>
-              </div>
-              <p className="text-xs text-content-tertiary font-medium">
-                Threat Monitoring & Defense
-              </p>
-            </div>
+            <p className="text-xs text-content-tertiary font-medium">
+              Threat Monitoring & Defense
+            </p>
           </div>
         </div>
+      </div>
 
-        {/* Task-Organized Navigation */}
-        <div className="py-4 px-3.5 space-y-5 overflow-y-auto max-h-[calc(100vh-14rem)]">
+      {/* Task-Organized Navigation - Scrollable Content */}
+      <div className="flex-1 overflow-y-auto py-4 px-3.5 space-y-5">
           {/* 1. OVERVIEW (Visible to all authorized users) */}
           <div>
             <div className="px-3 mb-2 text-xs font-bold tracking-wider text-content-tertiary uppercase">
@@ -673,7 +672,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onSelectView, onOp
             </div>
           )}
         </div>
-      </div>
 
       {/* Bottom Summary Bar */}
       <div className="p-3 border-t border-border bg-surface-subtle space-y-2">
