@@ -1,0 +1,133 @@
+require('dotenv').config();
+const http = require('http');
+const express = require('express');
+const cors = require('cors');
+const { WebSocketServer } = require('ws');
+const logger = require('./utils/logger');
+const errorHandler = require('./middleware/errorHandler');
+
+// Route imports
+const authRoutes = require('./routes/authRoutes');
+
+const app = express();
+const server = http.createServer(app);
+
+// WebSocket Server for Real-Time Alert Distribution
+const wss = new WebSocketServer({ server, path: '/ws/alerts' });
+
+wss.on('connection', (ws, req) => {
+  logger.info(`[WebSocket] New client connected from ${req.socket.remoteAddress}`);
+
+  ws.send(JSON.stringify({
+    type: 'CONNECTION_ESTABLISHED',
+    message: 'Connected to CyberMind Real-Time Alert Stream',
+    timestamp: new Date().toISOString()
+  }));
+
+  ws.on('message', (message) => {
+    try {
+      const data = JSON.parse(message);
+      if (data.type === 'PING') {
+        ws.send(JSON.stringify({ type: 'PONG', timestamp: new Date().toISOString() }));
+      }
+    } catch (e) {
+      // Ignore invalid JSON ping
+    }
+  });
+
+  ws.on('close', () => {
+    logger.info('[WebSocket] Client disconnected');
+  });
+});
+
+// Broadcast helper function accessible across controllers
+const broadcastAlert = (payload) => {
+  const message = JSON.stringify(payload);
+  wss.clients.forEach((client) => {
+    if (client.readyState === 1) { // OPEN
+      client.send(message);
+    }
+  });
+};
+
+app.locals.broadcastAlert = broadcastAlert;
+
+// Global Middleware
+app.use(cors({
+  origin: '*',
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
+app.use(express.json());
+
+// Request logging middleware
+app.use((req, res, next) => {
+  logger.info(`${req.method} ${req.url}`);
+  next();
+});
+
+// Health check endpoint
+app.get('/api/health', (req, res) => {
+  res.json({
+    status: 'healthy',
+    platform: 'CyberMind - Intelligent Threat Detection, Monitoring and Prevention Platform',
+    version: '1.0.0',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// API Routes Mount
+app.use('/api/auth', authRoutes);
+
+// Modular placeholders for remaining phases (mounted once controllers ready)
+// Academic Guardian, Business Guardian, IT Console, Incidents, Prevention, Simulation
+try {
+  app.use('/api/academic', require('./routes/academicRoutes'));
+} catch (e) {}
+
+try {
+  app.use('/api/business', require('./routes/businessRoutes'));
+} catch (e) {}
+
+try {
+  app.use('/api/it-console', require('./routes/itConsoleRoutes'));
+} catch (e) {}
+
+try {
+  app.use('/api/incidents', require('./routes/incidentRoutes'));
+} catch (e) {}
+
+try {
+  app.use('/api/prevention', require('./routes/preventionRoutes'));
+} catch (e) {}
+
+try {
+  app.use('/api/simulation', require('./routes/simulationRoutes'));
+} catch (e) {}
+
+try {
+  app.use('/api/admin', require('./routes/adminRoutes'));
+} catch (e) {}
+
+try {
+  app.use('/api/ptdl', require('./routes/ptdlRoutes'));
+} catch (e) {}
+
+// Central Error Handler
+app.use(errorHandler);
+
+const PORT = process.env.PORT || 5000;
+
+if (require.main === module) {
+  server.listen(PORT, () => {
+    logger.info(`=======================================================`);
+    logger.info(`🛡️  CYBERMIND SECURITY PLATFORM BACKEND STARTED`);
+    logger.info(`📡 Server running on http://127.0.0.1:${PORT}`);
+    logger.info(`🔔 WebSocket Alert Stream on ws://127.0.0.1:${PORT}/ws/alerts`);
+    logger.info(`=======================================================`);
+  });
+}
+
+module.exports = { app, server, broadcastAlert };
+

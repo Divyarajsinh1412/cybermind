@@ -1,0 +1,127 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-surface-bg text-content-primary font-sans antialiased min-h-screen text-[15px] leading-relaxed;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply tracking-tight font-bold text-content-primary;
+  }
+}
+
+/* Crisp enterprise scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Card Surface Styling & Custom Components */
+@layer components {
+  .card-enterprise {
+    background-color: #FFFFFF;
+    border: 1px solid #E3E8EF;
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.06), 0 1px 3px 0 rgba(0, 0, 0, 0.04);
+    transition: all 0.2s ease-in-out;
+  }
+  .card-enterprise:hover {
+    box-shadow: 0 12px 28px -4px rgba(49, 92, 133, 0.12);
+  }
+
+  /* Badge System - Comfortable Sizing & Readability */
+  .badge-normal {
+    @apply bg-status-successBg text-status-success border border-status-successBorder text-xs px-2.5 py-0.5 rounded-full font-semibold inline-flex items-center gap-1;
+  }
+
+  .badge-warning {
+    @apply bg-status-warningBg text-status-warning border border-status-warningBorder text-xs px-2.5 py-0.5 rounded-full font-semibold inline-flex items-center gap-1;
+  }
+
+  .badge-critical {
+    @apply bg-status-criticalBg text-status-critical border border-status-criticalBorder text-xs px-2.5 py-0.5 rounded-full font-semibold inline-flex items-center gap-1;
+  }
+
+  .badge-info {
+    @apply bg-status-infoBg text-status-info border border-status-infoBorder text-xs px-2.5 py-0.5 rounded-full font-semibold inline-flex items-center gap-1;
+  }
+
+  .badge-neutral {
+    @apply bg-slate-100 text-slate-700 border border-slate-200 text-xs px-2.5 py-0.5 rounded-full font-medium inline-flex items-center gap-1;
+  }
+
+  /* Table Helpers - Readable & Spaced */
+  .table-enterprise {
+    @apply w-full text-left border-collapse text-sm;
+  }
+  .table-enterprise th {
+    @apply bg-surface-subtle text-content-secondary font-semibold p-3.5 border-b border-border text-xs uppercase tracking-wider;
+  }
+  .table-enterprise td {
+    @apply p-3.5 border-b border-border text-content-primary;
+  }
+  .table-enterprise tr:hover td {
+    @apply bg-surface-hover/80;
+  }
+
+  /* Glass & Elevated Cards */
+  .card-elevated {
+    background-color: #FFFFFF;
+    border: 1px solid #E3E8EF;
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.06), 0 1px 3px 0 rgba(0, 0, 0, 0.04);
+    transition: all 0.2s ease-in-out;
+  }
+  .card-elevated:hover {
+    border-color: #315C85;
+    box-shadow: 0 14px 30px -4px rgba(49, 92, 133, 0.14);
+  }
+}
+
+/* Subtle pulse dot */
+@keyframes softPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.08); }
+}
+
+.animate-soft-pulse {
+  animation: softPulse 2.5s infinite ease-in-out;
+}
+
+/* Core Brand & Button utilities for guaranteed 100% visibility and contrast */
+.bg-brand-primary {
+  background-color: #315C85 !important;
+  color: #FFFFFF;
+}
+.bg-brand-primary:hover,
+.hover\:bg-brand-primary\/90:hover {
+  background-color: #244563 !important;
+}
+.text-brand-primary {
+  color: #315C85 !important;
+}
+.border-brand-primary {
+  border-color: #315C85 !important;
+}
+.bg-brand-accent {
+  background-color: #537CA4 !important;
+}
+.text-brand-accent {
+  color: #537CA4 !important;
+}
+.text-content-tertiary {
+  color: #9AA5B5 !important;
+}
+
+

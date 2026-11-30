@@ -1,0 +1,17 @@
+{
+  "name": "cybermind-platform",
+  "version": "1.0.0",
+  "description": "CyberMind - AI-Powered Intelligent Threat Detection, Monitoring and Prevention Platform",
+  "private": true,
+  "scripts": {
+    "init-db": "cd backend && node database/initDb.js",
+    "test:auth": "cd backend && node tests/auth.test.js",
+    "test:api": "cd backend && node tests/api.test.js",
+    "test": "npm run test:auth && npm run test:api",
+    "backend": "cd backend && node src/server.js",
+    "frontend": "cd frontend && npm run dev",
+    "ai-service": "cd ai-service && python app.py",
+    "build:frontend": "cd frontend && npm run build"
+  }
+}
+
