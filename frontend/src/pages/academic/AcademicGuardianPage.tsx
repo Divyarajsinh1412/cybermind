@@ -32,6 +32,7 @@ import {
 import { WorkstationDetailsDrawer } from '../../components/academic/WorkstationDetailsDrawer';
 import { LabViolationReportModal } from '../../components/academic/LabViolationReportModal';
 import { LiveMonitoringPanel } from '../../components/academic/LiveMonitoringPanel';
+import { ConnectionGuideModal } from '../../components/academic/ConnectionGuideModal';
 import { useAuth } from '../../context/AuthContext';
 import {
   GraduationCap,
@@ -67,7 +68,8 @@ import {
   CheckSquare,
   Copy,
   Check,
-  KeyRound
+  KeyRound,
+  BookOpen
 } from 'lucide-react';
 
 interface AcademicGuardianPageProps {
@@ -135,6 +137,7 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
   const [editingStudent, setEditingStudent] = useState<any | null>(null);
   const [showAddWorkstationModal, setShowAddWorkstationModal] = useState(false);
   const [showAddDemoPcModal, setShowAddDemoPcModal] = useState(false);
+  const [showConnectionGuideModal, setShowConnectionGuideModal] = useState(false);
   const [demoPcTokenInfo, setDemoPcTokenInfo] = useState<any | null>(null);
   const [lanInfo, setLanInfo] = useState<any | null>(null);
   const [customServerUrl, setCustomServerUrl] = useState('');
@@ -801,25 +804,35 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
                   <Lock className="w-3 h-3 text-status-critical" />
                   <span>Locked</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setDemoPcTokenInfo(null);
-                    setCopiedDemoCmd(false);
-                    setShowAddDemoPcModal(true);
-                    try {
-                      const info = await apiGetNetworkInfo();
-                      setLanInfo(info);
-                      setCustomServerUrl(info?.recommendedAgentServerUrl || '');
-                    } catch {
-                      setLanInfo(null);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand-primary text-white hover:bg-brand-primary/90 rounded-md text-[11px] font-medium transition shadow-xs"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>Add Demo PC</span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setDemoPcTokenInfo(null);
+                      setCopiedDemoCmd(false);
+                      setShowAddDemoPcModal(true);
+                      try {
+                        const info = await apiGetNetworkInfo();
+                        setLanInfo(info);
+                        setCustomServerUrl(info?.recommendedAgentServerUrl || '');
+                      } catch {
+                        setLanInfo(null);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand-primary text-white hover:bg-brand-primary/90 rounded-md text-[11px] font-medium transition shadow-xs whitespace-nowrap"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add Demo PC</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowConnectionGuideModal(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-white text-brand-primary border border-brand-200 hover:bg-brand-50 rounded-md text-[11px] font-medium transition shadow-xs whitespace-nowrap"
+                  >
+                    <BookOpen className="w-3 h-3" />
+                    <span>Connection Guide</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1779,6 +1792,26 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
       {showReportModal && (
         <LabViolationReportModal onClose={() => setShowReportModal(false)} />
       )}
+
+      {/* 14b. WINDOWS PC CONNECTION GUIDE MODAL */}
+      <ConnectionGuideModal
+        isOpen={showConnectionGuideModal}
+        onClose={() => setShowConnectionGuideModal(false)}
+        labSystems={labSystems}
+        onRefreshSystems={fetchData}
+        onOpenAddDemoPc={async () => {
+          setDemoPcTokenInfo(null);
+          setCopiedDemoCmd(false);
+          setShowAddDemoPcModal(true);
+          try {
+            const info = await apiGetNetworkInfo();
+            setLanInfo(info);
+            setCustomServerUrl(info?.recommendedAgentServerUrl || '');
+          } catch {
+            setLanInfo(null);
+          }
+        }}
+      />
 
       {/* 15b. MODAL: ADD PHYSICAL DEMO PC (DEMO-PC-01 / DEMO-PC-02) */}
       {showAddDemoPcModal && (
