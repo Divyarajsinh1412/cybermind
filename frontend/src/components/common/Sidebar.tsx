@@ -27,16 +27,25 @@ import {
   Download,
   CheckCircle2,
   Building2,
-  Info
+  Info,
+  X
 } from 'lucide-react';
 
 interface SidebarProps {
   activeView: string;
   onSelectView: (view: string) => void;
   onOpenReport?: () => void;
+  isOpenMobile?: boolean;
+  onCloseMobile?: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeView, onSelectView, onOpenReport }) => {
+export const Sidebar: React.FC<SidebarProps> = ({
+  activeView,
+  onSelectView,
+  onOpenReport,
+  isOpenMobile = false,
+  onCloseMobile
+}) => {
   const { user, setActiveEnv } = useAuth();
 
   const handleNav = (viewId: string, env?: 'academic' | 'business' | 'it_operations' | 'network_protection') => {
@@ -44,74 +53,141 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onSelectView, onOp
     if (env) {
       setActiveEnv(env);
     }
+    if (onCloseMobile) {
+      onCloseMobile();
+    }
   };
 
   const role = user?.role || 'Examiner';
   const isSuperAdmin = role === 'Super Administrator' || role === 'admin';
-  const isAcademicRole = isSuperAdmin || role === 'Examiner' || role === 'College Administrator' || role === 'Teacher';
+  const isAcademicRole =
+    isSuperAdmin ||
+    role === 'Examiner' ||
+    role === 'College Administrator' ||
+    role === 'College IT Administrator' ||
+    role === 'Student' ||
+    role === 'Teacher';
   const isBusinessRole = isSuperAdmin || role === 'Business Owner' || role === 'Business Executive';
   const isITRole = isSuperAdmin || role === 'IT Administrator' || role === 'Security Analyst' || role === 'SOC Lead';
 
   return (
-    <aside className="w-72 bg-white border-r border-border flex flex-col h-full shrink-0 select-none text-content-secondary font-sans text-sm overflow-hidden">
-      {/* Brand Header - Permanently Pinned */}
-      <div className="p-5 border-b border-border shrink-0 bg-white">
-        <div className="flex items-center space-x-3">
-          <div className="w-9 h-9 rounded-xl bg-brand-primary text-white flex items-center justify-center shadow-xs shrink-0">
-            <Shield className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center space-x-2">
-              <span className="font-bold tracking-tight text-content-primary text-base font-sans">
-                CyberMind
-              </span>
-              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-brand-50 text-brand-primary border border-brand-200">
-                Enterprise
-              </span>
-            </div>
-            <p className="text-xs text-content-tertiary font-medium">
-              Threat Monitoring & Defense
-            </p>
-          </div>
-        </div>
-      </div>
+    <>
+      {/* Mobile / Tablet Overlay */}
+      {isOpenMobile && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] lg:hidden"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
+      )}
 
-      {/* Task-Organized Navigation - Scrollable Content */}
-      <div className="flex-1 overflow-y-auto py-4 px-3.5 space-y-5">
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-border flex flex-col h-full shrink-0 select-none text-content-secondary font-sans text-[14px] overflow-hidden transform transition-transform duration-200 ease-out lg:static lg:translate-x-0 ${
+          isOpenMobile ? 'translate-x-0 shadow-xl' : '-translate-x-full'
+        }`}
+      >
+        {/* Brand Header - Permanently Pinned */}
+        <div className="px-4 py-4 border-b border-border shrink-0 bg-white flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-brand-primary text-white flex items-center justify-center shrink-0">
+              <Shield className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold tracking-tight text-content-primary text-[15px] font-sans truncate">
+                  CyberMind
+                </span>
+                <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-brand-50 text-brand-primary border border-brand-200 shrink-0">
+                  Enterprise
+                </span>
+              </div>
+              <p className="text-[11px] text-content-tertiary font-medium truncate">
+                Security Operations Suite
+              </p>
+            </div>
+          </div>
+
+          {onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close navigation menu"
+              className="lg:hidden p-1.5 rounded-md text-content-tertiary hover:text-content-primary hover:bg-surface-subtle transition-colors duration-150 shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Task-Organized Navigation - Scrollable Content */}
+        <div className="flex-1 overflow-y-auto py-4 px-3 space-y-5">
+          {/* Mobile Environment Switcher (visible below md when top pills hide) */}
+          <div className="md:hidden pb-3 border-b border-border">
+            <div className="px-2.5 mb-1.5 text-[11px] font-semibold tracking-wider text-content-tertiary uppercase">
+              Environment
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                onClick={() => handleNav('exam-sentinel', 'academic')}
+                className="px-2.5 py-2 rounded-md border border-border bg-surface-subtle hover:bg-white text-[12px] font-medium text-content-primary text-left transition-colors duration-150"
+              >
+                Academic
+              </button>
+              <button
+                onClick={() => handleNav('business-overview', 'business')}
+                className="px-2.5 py-2 rounded-md border border-border bg-surface-subtle hover:bg-white text-[12px] font-medium text-content-primary text-left transition-colors duration-150"
+              >
+                Business
+              </button>
+              <button
+                onClick={() => handleNav('endpoints', 'it_operations')}
+                className="px-2.5 py-2 rounded-md border border-border bg-surface-subtle hover:bg-white text-[12px] font-medium text-content-primary text-left transition-colors duration-150"
+              >
+                IT SOC
+              </button>
+              <button
+                onClick={() => handleNav('ptdl-overview', 'network_protection')}
+                className="px-2.5 py-2 rounded-md border border-border bg-surface-subtle hover:bg-white text-[12px] font-medium text-content-primary text-left transition-colors duration-150"
+              >
+                PTDL
+              </button>
+            </div>
+          </div>
+
           {/* 1. OVERVIEW (Visible to all authorized users) */}
           <div>
-            <div className="px-3 mb-2 text-xs font-bold tracking-wider text-content-tertiary uppercase">
+            <div className="px-2.5 mb-1.5 text-[11px] font-semibold tracking-wider text-content-tertiary uppercase">
               Overview
             </div>
             <nav className="space-y-1">
               <button
                 onClick={() => handleNav('platform-guide')}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition ${
+                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition-colors duration-150 ${
                   activeView === 'platform-guide'
-                    ? 'bg-brand-primary/10 text-brand-primary font-bold shadow-2xs'
-                    : 'text-content-secondary hover:text-content-primary hover:bg-surface-subtle'
+                    ? 'bg-brand-50 text-brand-primary font-semibold border border-brand-200/70'
+                    : 'text-content-secondary hover:text-content-primary hover:bg-surface-subtle font-medium'
                 }`}
               >
-                <div className="flex items-center space-x-3">
-                  <Info className="w-4 h-4 text-brand-primary" />
-                  <span className="text-xs sm:text-sm font-medium">Platform Guide</span>
+                <div className="flex items-center gap-2.5">
+                  <Info className="w-4 h-4 text-brand-primary shrink-0" />
+                  <span className="text-[14px]">Platform Guide</span>
                 </div>
-                <span className="text-[10px] font-bold bg-brand-50 text-brand-primary px-2 py-0.5 rounded border border-brand-200">
+                <span className="text-[11px] font-semibold bg-white text-brand-primary px-1.5 py-0.5 rounded border border-brand-200">
                   Tour
                 </span>
               </button>
 
               <button
                 onClick={() => handleNav('overview')}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition ${
+                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition-colors duration-150 ${
                   activeView === 'overview'
-                    ? 'bg-brand-primary/10 text-brand-primary font-bold shadow-2xs'
-                    : 'text-content-secondary hover:text-content-primary hover:bg-surface-subtle'
+                    ? 'bg-brand-50 text-brand-primary font-semibold border border-brand-200/70'
+                    : 'text-content-secondary hover:text-content-primary hover:bg-surface-subtle font-medium'
                 }`}
               >
-                <div className="flex items-center space-x-3">
-                  <Activity className="w-4 h-4" />
-                  <span className="text-xs sm:text-sm font-medium">Overview</span>
+                <div className="flex items-center gap-2.5">
+                  <Activity className="w-4 h-4 shrink-0" />
+                  <span className="text-[14px]">Overview</span>
                 </div>
               </button>
 
@@ -166,6 +242,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onSelectView, onOp
                   </div>
                   <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-status-success/15 text-status-success">
                     Active
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => handleNav('live-monitoring', 'academic')}
+                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-left transition ${
+                    activeView === 'live-monitoring'
+                      ? 'bg-brand-primary/10 text-brand-primary font-medium'
+                      : 'text-content-secondary hover:text-content-primary hover:bg-surface-subtle'
+                  }`}
+                >
+                  <div className="flex items-center space-x-2.5">
+                    <Radio className="w-3.5 h-3.5" />
+                    <span>Live Endpoint Monitoring</span>
+                  </div>
+                  <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-brand-50 text-brand-primary border border-brand-200">
+                    Live
                   </span>
                 </button>
 
@@ -692,9 +785,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onSelectView, onOp
         </button>
 
         <div className="pt-0.5 text-center">
-          <p className="text-[10px] text-content-tertiary">CyberMind Enterprise v2.4</p>
+          <p className="text-[11px] text-content-tertiary">CyberMind Enterprise v2.4</p>
         </div>
       </div>
     </aside>
+    </>
   );
 };

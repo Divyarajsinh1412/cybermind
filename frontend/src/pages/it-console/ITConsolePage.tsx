@@ -140,27 +140,27 @@ export const ITConsolePage: React.FC<ITConsolePageProps> = ({ activeNavView }) =
   }, []);
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto font-sans text-content-primary">
+    <div className="p-4 sm:p-6 space-y-5 max-w-7xl mx-auto font-sans text-content-primary">
       {/* 1. HEADER */}
-      <div className="bg-white border border-border rounded-lg p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white border border-border rounded-xl p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="text-xl font-semibold text-content-primary flex items-center space-x-2">
-              <span className="p-1 rounded-md bg-brand-primary/10 text-brand-primary">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[18px] sm:text-[22px] font-bold text-content-primary flex items-center gap-2.5">
+              <span className="p-2 rounded-lg bg-brand-50 text-brand-primary border border-brand-200/70">
                 <Layers className="w-5 h-5" />
               </span>
-              <span>CyberMind Enterprise Security Operations Centre (SOC)</span>
+              <span>Enterprise Security Operations Centre (SOC)</span>
             </h1>
-            <span className="text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full bg-brand-primary/10 text-brand-primary">
+            <span className="text-[11px] font-semibold uppercase px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-primary border border-brand-200">
               Tier-3 SOC Operations
             </span>
           </div>
-          <p className="text-xs text-content-secondary mt-1">
-            Real-time multi-source security event ingestion, behavioral anomaly detection, MITRE ATT&CK mapping, and controlled prevention.
+          <p className="text-[13px] sm:text-[14px] text-content-secondary mt-1">
+            Multi-source security event ingestion, Isolation Forest anomaly detection, MITRE ATT&amp;CK mapping, and guarded containment.
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => {
               setPreventionData({
@@ -168,9 +168,9 @@ export const ITConsolePage: React.FC<ITConsolePageProps> = ({ activeNavView }) =
                 defaultAction: 'block_ip'
               });
             }}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-status-critical text-white hover:bg-status-critical/90 rounded-md text-xs font-medium transition shadow-xs"
+            className="inline-flex items-center gap-2 h-10 px-4 bg-status-critical text-white hover:bg-status-critical/90 rounded-lg text-[13px] font-semibold transition-colors duration-150 shadow-2xs"
           >
-            <ShieldAlert className="w-3.5 h-3.5" />
+            <ShieldAlert className="w-4 h-4" />
             <span>Emergency Containment</span>
           </button>
         </div>
@@ -296,58 +296,64 @@ export const ITConsolePage: React.FC<ITConsolePageProps> = ({ activeNavView }) =
 
       {/* 3. TAB VIEW: OVERVIEW */}
       {activeTab === 'overview' && (
-        <div className="space-y-6">
-          {/* Top SOC Metrics - Comfortably Sized */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-            <div className="bg-white border border-border rounded-xl p-5 shadow-card hover:shadow-card-hover transition-all">
-              <p className="text-xs font-bold text-content-tertiary uppercase tracking-wider">Monitored Endpoints</p>
-              <div className="flex items-baseline space-x-2 mt-2">
-                <span className="text-2xl sm:text-3xl font-black text-content-primary">{overview?.totalEndpoints || 35}</span>
-                <span className="text-xs text-status-success font-bold">Online</span>
-              </div>
-              <p className="text-xs text-content-secondary mt-1">Campus &amp; Cloud VPC</p>
-            </div>
-
-            <div className="bg-white border border-border rounded-xl p-5 shadow-card hover:shadow-card-hover transition-all">
-              <p className="text-xs font-bold text-content-tertiary uppercase tracking-wider">Critical Incidents</p>
-              <div className="flex items-baseline space-x-2 mt-2">
-                <span className="text-2xl sm:text-3xl font-black text-status-critical">
-                  {overview?.activeIncidents?.critical || 1}
+        <div className="space-y-5">
+          {/* Top SOC Metrics - Compact Enterprise Cards, Real API Values */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-shadow duration-150">
+              <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">Monitored Endpoints</p>
+              <div className="flex items-baseline gap-2 mt-1.5">
+                <span className="text-[24px] font-bold text-content-primary">
+                  {loading ? '—' : (overview?.totalEndpoints ?? 0)}
                 </span>
-                <span className="text-xs text-status-critical font-bold">Active</span>
+                <span className="text-[12px] text-status-success font-semibold">Online</span>
               </div>
-              <p className="text-xs text-content-secondary mt-1">Immediate triage needed</p>
+              <p className="text-[12px] text-content-secondary mt-1">Campus &amp; Cloud Assets</p>
             </div>
 
-            <div className="bg-white border border-border rounded-xl p-5 shadow-card hover:shadow-card-hover transition-all">
-              <p className="text-xs font-bold text-content-tertiary uppercase tracking-wider">High Severity</p>
-              <div className="flex items-baseline space-x-2 mt-2">
-                <span className="text-2xl sm:text-3xl font-black text-status-warning">
-                  {overview?.activeIncidents?.high || 2}
+            <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-shadow duration-150">
+              <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">Critical Incidents</p>
+              <div className="flex items-baseline gap-2 mt-1.5">
+                <span className="text-[24px] font-bold text-status-critical">
+                  {loading ? '—' : (overview?.activeIncidents?.critical ?? 0)}
                 </span>
-                <span className="text-xs text-status-warning font-bold">Review</span>
+                <span className="text-[12px] text-status-critical font-semibold">Active</span>
               </div>
-              <p className="text-xs text-content-secondary mt-1">Under analyst triage</p>
+              <p className="text-[12px] text-content-secondary mt-1">Immediate triage needed</p>
             </div>
 
-            <div className="bg-white border border-border rounded-xl p-5 shadow-card hover:shadow-card-hover transition-all">
-              <p className="text-xs font-bold text-content-tertiary uppercase tracking-wider">Events Evaluated</p>
-              <div className="flex items-baseline space-x-2 mt-2">
-                <span className="text-2xl sm:text-3xl font-black text-brand-primary">
-                  {overview?.totalEventsIngested?.toLocaleString() || '14,834'}
+            <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-shadow duration-150">
+              <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">High Severity</p>
+              <div className="flex items-baseline gap-2 mt-1.5">
+                <span className="text-[24px] font-bold text-status-warning">
+                  {loading ? '—' : (overview?.activeIncidents?.high ?? 0)}
                 </span>
-                <span className="text-xs text-content-secondary font-medium">Ingested</span>
+                <span className="text-[12px] text-status-warning font-semibold">Review</span>
               </div>
-              <p className="text-xs text-content-secondary mt-1">NetFlow &bull; DNS &bull; Syslog</p>
+              <p className="text-[12px] text-content-secondary mt-1">Under analyst triage</p>
             </div>
 
-            <div className="bg-white border border-border rounded-xl p-5 shadow-card hover:shadow-card-hover transition-all">
-              <p className="text-xs font-bold text-content-tertiary uppercase tracking-wider">AI Anomaly Engine</p>
-              <div className="flex items-baseline space-x-2 mt-2">
-                <span className="text-sm font-bold text-status-success">Calibrated</span>
-                <span className="text-xs text-content-secondary font-medium">IF-v2.1</span>
+            <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-shadow duration-150">
+              <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">Events Evaluated</p>
+              <div className="flex items-baseline gap-2 mt-1.5">
+                <span className="text-[24px] font-bold text-brand-primary">
+                  {loading ? '—' : (overview?.totalEventsIngested?.toLocaleString() ?? '0')}
+                </span>
+                <span className="text-[12px] text-content-secondary font-medium">Ingested</span>
               </div>
-              <p className="text-xs text-content-secondary mt-1">Isolation Forest active</p>
+              <p className="text-[12px] text-content-secondary mt-1">NetFlow &bull; DNS &bull; Syslog</p>
+            </div>
+
+            <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-shadow duration-150">
+              <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">AI Anomaly Engine</p>
+              <div className="flex items-baseline gap-2 mt-1.5">
+                <span className="text-[15px] font-bold text-status-success">
+                  {overview?.isolationForestStatus ? 'Online' : 'Standby'}
+                </span>
+                <span className="text-[12px] text-content-secondary font-medium">IF Model</span>
+              </div>
+              <p className="text-[12px] text-content-secondary mt-1 truncate" title={overview?.isolationForestStatus || ''}>
+                {overview?.isolationForestStatus || 'Isolation Forest ready'}
+              </p>
             </div>
           </div>
 

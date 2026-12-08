@@ -1,0 +1,6 @@
+{
+  "serverUrl": "https://cybermind.university.edu",
+  "heartbeatIntervalSeconds": 20,
+  "macAuthorized": false,
+  "notes": "Do not embed enrollment tokens or device credentials in source control."
+}

@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { v4: uuidv4 } = require('uuid');
 const db = require('../models/db');
@@ -77,6 +78,18 @@ const login = async (req, res, next) => {
         details: { reason: `Account status is ${user.status}` }
       });
       return errorResponse(res, `Account is currently ${user.status}. Please contact an administrator.`, 403);
+    }
+
+    if (user.password_hash === '!SSO_EXTERNAL_IDENTITY_ONLY!') {
+      await logAudit({
+        userId: user.id,
+        action: 'LOGIN_BLOCKED_SSO_REQUIRED',
+        resourceType: 'AUTH',
+        resourceId: user.id,
+        ipAddress: clientIp,
+        details: { reason: 'SSO account attempted local password authentication' }
+      });
+      return errorResponse(res, 'This university account authenticates exclusively via Institutional SSO.', 403);
     }
 
     const isMatch = bcrypt.compareSync(password, user.password_hash) ||
@@ -324,11 +337,154 @@ const getOrganizations = async (req, res, next) => {
   }
 };
 
+/**
+ * GET /api/auth/sso/config
+ * Returns institutional Identity Provider integration readiness without exposing secrets.
+ */
+const getSsoConfig = async (req, res) => {
+  const ssoEnabled = Boolean(process.env.UNIVERSITY_SSO_ISSUER || process.env.SSO_SHARED_SECRET);
+  return successResponse(res, {
+    enabled: ssoEnabled,
+    provider: process.env.UNIVERSITY_SSO_PROVIDER || 'University OIDC / SAML Identity Provider',
+    issuer: process.env.UNIVERSITY_SSO_ISSUER || null,
+    passwordStoragePolicy: 'NEVER_STORED',
+    supportedRoles: ['Super Administrator', 'College IT Administrator', 'Security Analyst', 'Examiner', 'Student']
+  });
+};
+
+/**
+ * POST /api/auth/sso/exchange
+ * Exchanges a verified university IdP assertion for a CyberMind session token.
+ * University passwords are never requested, accepted, or stored.
+ */
+const ssoExchange = async (req, res, next) => {
+  try {
+    if (req.body && req.body.password) {
+      return errorResponse(res, 'University passwords must never be transmitted to CyberMind SSO exchange.', 400);
+    }
+
+    const { assertionSignature, email, fullName, subjectId, provider, roleName } = req.body || {};
+    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+
+    if (!process.env.SSO_SHARED_SECRET) {
+      return errorResponse(res, 'University SSO Identity Provider credentials are not configured on this server.', 501);
+    }
+
+    if (!email || !subjectId || !assertionSignature) {
+      return errorResponse(res, 'SSO email, subjectId, and assertionSignature are required.', 400);
+    }
+
+    const payloadToVerify = `${email.trim().toLowerCase()}|${String(subjectId).trim()}`;
+    const expectedSig = crypto
+      .createHmac('sha256', process.env.SSO_SHARED_SECRET)
+      .update(payloadToVerify)
+      .digest('hex');
+
+    if (
+      expectedSig.length !== String(assertionSignature).length ||
+      !crypto.timingSafeEqual(Buffer.from(expectedSig, 'utf8'), Buffer.from(String(assertionSignature), 'utf8'))
+    ) {
+      await logAudit({
+        userId: null,
+        action: 'SSO_LOGIN_FAILURE',
+        resourceType: 'AUTH',
+        resourceId: email,
+        ipAddress: clientIp,
+        details: { reason: 'Invalid IdP assertion signature', provider: provider || 'university_sso' }
+      });
+      return errorResponse(res, 'Invalid institutional SSO assertion signature.', 401);
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    let user = await db('users').where('email', normalizedEmail).first();
+    const resolvedRoleName = ['College IT Administrator', 'Security Analyst', 'Examiner', 'Student'].includes(roleName)
+      ? roleName
+      : 'Student';
+
+    if (!user) {
+      const role = await db('roles').where('name', resolvedRoleName).first();
+      const newId = uuidv4();
+      await db('users').insert({
+        id: newId,
+        email: normalizedEmail,
+        password_hash: '!SSO_EXTERNAL_IDENTITY_ONLY!',
+        full_name: (fullName && fullName.trim()) || normalizedEmail.split('@')[0],
+        role_id: role ? role.id : 'role-student',
+        organization_id: 'org-academic-01',
+        status: 'active',
+        auth_provider: provider || 'university_sso',
+        external_subject_id: String(subjectId).trim(),
+        created_at: new Date(),
+        updated_at: new Date()
+      });
+      user = await db('users').where('id', newId).first();
+    } else {
+      await db('users').where('id', user.id).update({
+        last_login_at: new Date(),
+        auth_provider: provider || user.auth_provider || 'university_sso',
+        external_subject_id: String(subjectId).trim()
+      });
+    }
+
+    const fullUser = await db('users')
+      .join('roles', 'users.role_id', 'roles.id')
+      .leftJoin('organizations', 'users.organization_id', 'organizations.id')
+      .where('users.id', user.id)
+      .select(
+        'users.id',
+        'users.email',
+        'users.full_name',
+        'users.organization_id',
+        'roles.name as role',
+        'organizations.name as organization_name',
+        'organizations.type as organization_type'
+      )
+      .first();
+
+    const token = jwt.sign(
+      {
+        userId: fullUser.id,
+        email: fullUser.email,
+        role: fullUser.role,
+        organizationId: fullUser.organization_id
+      },
+      JWT_SECRET,
+      { expiresIn: JWT_EXPIRES_IN }
+    );
+
+    await logAudit({
+      userId: fullUser.id,
+      action: 'SSO_LOGIN_SUCCESS',
+      resourceType: 'AUTH',
+      resourceId: fullUser.id,
+      ipAddress: clientIp,
+      details: { provider: provider || 'university_sso', role: fullUser.role }
+    });
+
+    return successResponse(res, {
+      token,
+      user: {
+        id: fullUser.id,
+        email: fullUser.email,
+        fullName: fullUser.full_name,
+        role: fullUser.role,
+        organizationId: fullUser.organization_id,
+        organizationName: fullUser.organization_name,
+        organizationType: fullUser.organization_type
+      }
+    }, 'Institutional SSO authentication successful');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   login,
   register,
   getMe,
   getRoles,
-  getOrganizations
+  getOrganizations,
+  getSsoConfig,
+  ssoExchange
 };
 

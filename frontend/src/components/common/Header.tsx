@@ -11,10 +11,8 @@ import {
   Layers,
   Bell,
   Building2,
-  ChevronDown,
-  UserCheck,
   Info,
-  BookOpen
+  Menu
 } from 'lucide-react';
 import { NotificationPopover, NotificationItem } from './NotificationPopover';
 
@@ -24,13 +22,13 @@ interface HeaderProps {
   onTriggerDemo?: () => void;
   onSearch?: (term: string) => void;
   onOpenPlatformGuide?: () => void;
+  onToggleMobileMenu?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  onOpenAuditReport,
-  onTriggerDemo,
   onSearch,
-  onOpenPlatformGuide
+  onOpenPlatformGuide,
+  onToggleMobileMenu
 }) => {
   const { user, logout, activeEnv, setActiveEnv, realtimeAlert } = useAuth();
   const [timeStr, setTimeStr] = useState<string>('');
@@ -139,37 +137,48 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="h-16 border-b border-border bg-white sticky top-0 z-40 px-6 flex items-center justify-between select-none shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-      {/* Left: Organization Context & Environment Switcher - Clean, Non-Wrapping Enterprise Layout */}
-      <div className="flex items-center space-x-3 xl:space-x-4 shrink-0 min-w-0">
+    <header className="h-16 lg:h-[72px] border-b border-border bg-white sticky top-0 z-40 px-4 sm:px-6 flex items-center justify-between gap-3 select-none shadow-2xs shrink-0">
+      {/* Left: Mobile Menu Button + Organization Context & Environment Switcher */}
+      <div className="flex items-center gap-3 min-w-0">
+        {onToggleMobileMenu && (
+          <button
+            type="button"
+            onClick={onToggleMobileMenu}
+            aria-label="Toggle navigation menu"
+            className="lg:hidden w-9 h-9 rounded-lg border border-border bg-surface-subtle hover:bg-surface-hover text-content-primary flex items-center justify-center transition-colors duration-150 shrink-0"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+        )}
+
         {/* Dynamic Organization Badge with Multi-Tenant Context */}
-        <div className="flex items-center space-x-3 pr-3.5 border-r border-border shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-brand-50 border border-brand-200 text-brand-primary flex items-center justify-center font-bold shadow-2xs shrink-0">
-            <Building2 className="w-5 h-5" />
+        <div className="flex items-center gap-2.5 pr-3 border-r border-border shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-brand-50 border border-brand-200 text-brand-primary flex items-center justify-center shrink-0">
+            <Building2 className="w-4 h-4" />
           </div>
           <div className="leading-tight shrink-0 whitespace-nowrap">
-            <div className="flex items-center space-x-1.5 whitespace-nowrap">
-              <span className="font-extrabold text-content-primary text-sm tracking-tight whitespace-nowrap">
+            <div className="flex items-center gap-1.5 whitespace-nowrap">
+              <span className="font-semibold text-content-primary text-[14px] tracking-tight whitespace-nowrap">
                 {activeEnv === 'academic'
                   ? 'Presidency University'
                   : activeEnv === 'business'
                   ? 'Apex Horizon Logistics'
                   : activeEnv === 'network_protection'
                   ? 'CyberMind PTDL'
-                  : 'CyberMind SOC HQ'}
+                  : 'CyberMind SOC'}
               </span>
-              <span className="text-content-tertiary">|</span>
-              <span className="text-xs font-semibold text-brand-primary whitespace-nowrap">
+              <span className="hidden sm:inline text-border-dark">|</span>
+              <span className="hidden sm:inline text-xs font-medium text-brand-primary whitespace-nowrap">
                 {activeEnv === 'academic'
                   ? 'Lab 304'
                   : activeEnv === 'business'
                   ? 'Corporate Wing'
                   : activeEnv === 'network_protection'
                   ? 'Gateway'
-                  : 'SOC Tier-3'}
+                  : 'Tier-3'}
               </span>
             </div>
-            <p className="text-[11px] text-content-tertiary font-medium whitespace-nowrap mt-0.5">
+            <p className="hidden sm:block text-[12px] text-content-tertiary font-normal whitespace-nowrap mt-0.5">
               {activeEnv === 'academic'
                 ? 'Academic Laboratory Sentinel'
                 : activeEnv === 'business'
@@ -181,14 +190,14 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Environment Switcher Pills - Clean Compact Sizing to Prevent Header Overflow */}
-        <div className="hidden sm:flex items-center p-1 bg-surface-subtle border border-border rounded-xl shrink-0">
+        {/* Environment Switcher Pills - Clean 14px Enterprise Tabs */}
+        <div className="hidden md:flex items-center p-1 bg-surface-subtle border border-border rounded-lg shrink-0">
           <button
             onClick={() => setActiveEnv('academic')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-md text-[13px] xl:text-[14px] transition-all duration-150 whitespace-nowrap shrink-0 ${
               activeEnv === 'academic'
-                ? 'bg-white text-brand-primary shadow-xs font-bold'
-                : 'text-content-secondary hover:text-content-primary'
+                ? 'bg-white text-brand-primary shadow-2xs font-semibold border border-border/60'
+                : 'text-content-secondary hover:text-content-primary font-medium'
             }`}
             title="Academic Guardian: Examination & Lab Security"
           >
@@ -199,10 +208,10 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={() => setActiveEnv('business')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-md text-[13px] xl:text-[14px] transition-all duration-150 whitespace-nowrap shrink-0 ${
               activeEnv === 'business'
-                ? 'bg-white text-brand-primary shadow-xs font-bold'
-                : 'text-content-secondary hover:text-content-primary'
+                ? 'bg-white text-brand-primary shadow-2xs font-semibold border border-border/60'
+                : 'text-content-secondary hover:text-content-primary font-medium'
             }`}
             title="Business Guardian: Non-Technical Business Protection"
           >
@@ -213,10 +222,10 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={() => setActiveEnv('it_operations')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-md text-[13px] xl:text-[14px] transition-all duration-150 whitespace-nowrap shrink-0 ${
               activeEnv === 'it_operations'
-                ? 'bg-white text-brand-primary shadow-xs font-bold'
-                : 'text-content-secondary hover:text-content-primary'
+                ? 'bg-white text-brand-primary shadow-2xs font-semibold border border-border/60'
+                : 'text-content-secondary hover:text-content-primary font-medium'
             }`}
             title="Enterprise IT Security Operations Center (SOC)"
           >
@@ -227,10 +236,10 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={() => setActiveEnv('network_protection')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-md text-[13px] xl:text-[14px] transition-all duration-150 whitespace-nowrap shrink-0 ${
               activeEnv === 'network_protection'
-                ? 'bg-white text-brand-primary shadow-xs font-bold'
-                : 'text-content-secondary hover:text-content-primary'
+                ? 'bg-white text-brand-primary shadow-2xs font-semibold border border-border/60'
+                : 'text-content-secondary hover:text-content-primary font-medium'
             }`}
             title="Pre-Firewall Threat Detection Layer (PTDL)"
           >
@@ -241,8 +250,8 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Middle: Optional Search Bar (Visible on ultra-wide 2xl screens only to guarantee zero crowding) */}
-      <div className="hidden 2xl:flex items-center max-w-[200px] w-full mx-3 shrink min-w-0">
+      {/* Middle: Optional Search Bar (Ultra-wide displays only) */}
+      <div className="hidden 2xl:flex items-center max-w-[210px] w-full mx-2 shrink min-w-0">
         <div className="relative w-full">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-content-tertiary" />
           <input
@@ -250,62 +259,61 @@ export const Header: React.FC<HeaderProps> = ({
             value={searchTerm}
             onChange={handleSearchChange}
             placeholder="Search CVEs, systems..."
-            className="w-full bg-surface-subtle border border-border rounded-xl pl-9 pr-8 py-1.5 text-xs text-content-primary placeholder-content-tertiary focus:outline-none focus:border-brand-primary focus:bg-white transition"
+            className="w-full bg-surface-subtle border border-border rounded-lg pl-9 pr-8 py-1.5 text-[13px] text-content-primary placeholder-content-tertiary focus:outline-none focus:border-brand-primary focus:bg-white transition-colors duration-150"
           />
-          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-content-tertiary bg-white px-1.5 py-0.5 rounded border border-border">
+          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-mono text-content-tertiary bg-white px-1.5 py-0.5 rounded border border-border">
             ⌘K
           </span>
         </div>
       </div>
 
-      {/* Right Controls: Clock, Notifications, User Profile & Actions - Comfortable, Uncramped Layout */}
-      <div className="flex items-center space-x-2 xl:space-x-2.5 shrink-0 pl-2">
-        {/* Platform Overview & Guide Button */}
+      {/* Right Controls: Guide, Clock, Notifications, Profile & Sign Out */}
+      <div className="flex items-center gap-2 shrink-0">
         {onOpenPlatformGuide && (
           <button
             onClick={onOpenPlatformGuide}
             title="About CyberMind & Platform Guide"
-            className="hidden sm:flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100/80 text-brand-primary text-xs font-bold transition shadow-2xs shrink-0 whitespace-nowrap"
+            className="hidden sm:flex items-center gap-1.5 h-9 px-3 rounded-lg border border-brand-200 bg-brand-50 hover:bg-brand-100/70 text-brand-primary text-[13px] font-semibold transition-colors duration-150 shrink-0 whitespace-nowrap"
           >
             <Info className="w-4 h-4 text-brand-primary shrink-0" />
-            <span className="whitespace-nowrap">Platform Guide</span>
+            <span>Platform Guide</span>
           </button>
         )}
 
         {/* Live Clock */}
-        <div className="hidden md:flex items-center space-x-2 px-3 py-2 bg-surface-subtle border border-border rounded-xl text-content-secondary text-xs shrink-0 shadow-2xs">
-          <Clock className="w-4 h-4 text-content-tertiary shrink-0" />
-          <span className="font-mono font-bold text-content-primary tracking-wider">{timeStr || '12:00:00'}</span>
-          <span className="w-2 h-2 rounded-full bg-status-success animate-pulse ml-0.5 shrink-0" />
+        <div className="hidden xl:flex items-center gap-2 h-9 px-3 bg-surface-subtle border border-border rounded-lg text-content-secondary text-[13px] shrink-0">
+          <Clock className="w-3.5 h-3.5 text-content-tertiary shrink-0" />
+          <span className="font-mono font-medium text-content-primary tracking-wide">{timeStr || '12:00:00'}</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-status-success shrink-0" />
         </div>
 
         {/* Audio Toggle */}
         <button
           onClick={() => setSoundEnabled(!soundEnabled)}
           title={soundEnabled ? 'Alert audio enabled' : 'Alert audio muted'}
-          className={`w-9.5 h-9.5 rounded-xl border flex items-center justify-center transition shadow-2xs shrink-0 ${
+          className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors duration-150 shrink-0 ${
             soundEnabled
               ? 'border-border bg-surface-subtle text-brand-primary hover:bg-white hover:border-brand-primary/40'
               : 'border-border bg-surface-subtle text-content-tertiary hover:bg-white'
           }`}
         >
-          {soundEnabled ? <Volume2 className="w-4.5 h-4.5" /> : <VolumeX className="w-4.5 h-4.5" />}
+          {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
         </button>
 
-        {/* Notification Centre with Popover */}
+        {/* Notification Centre */}
         <div className="relative shrink-0" ref={popoverRef}>
           <button
             onClick={() => setShowNotifications(!showNotifications)}
             title="Security Notifications"
-            className={`w-9.5 h-9.5 rounded-xl border flex items-center justify-center relative transition shadow-2xs ${
+            className={`w-9 h-9 rounded-lg border flex items-center justify-center relative transition-colors duration-150 ${
               showNotifications
-                ? 'border-brand-primary bg-brand-primary/10 text-brand-primary'
+                ? 'border-brand-primary bg-brand-50 text-brand-primary'
                 : 'border-border bg-surface-subtle text-content-secondary hover:bg-white hover:text-content-primary hover:border-brand-primary/40'
             }`}
           >
-            <Bell className="w-4.5 h-4.5" />
+            <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full bg-status-critical text-white text-[10px] font-black flex items-center justify-center shadow-xs">
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-status-critical text-white text-[10px] font-bold flex items-center justify-center">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
@@ -320,18 +328,18 @@ export const Header: React.FC<HeaderProps> = ({
           />
         </div>
 
-        {/* User Profile Card & Logout - Clean Non-Squished Enterprise Pill */}
+        {/* User Profile & Logout */}
         {user && (
-          <div className="flex items-center space-x-2 pl-2 border-l border-border shrink-0">
-            <div className="flex items-center space-x-2.5 px-3 py-1.5 rounded-xl bg-surface-subtle border border-border shadow-2xs hover:bg-white transition shrink-0">
-              <div className="w-8 h-8 rounded-lg bg-brand-primary text-white flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
+          <div className="flex items-center gap-2 pl-2 border-l border-border shrink-0">
+            <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-surface-subtle border border-border hover:bg-white transition-colors duration-150 shrink-0">
+              <div className="w-7 h-7 rounded-md bg-brand-primary text-white flex items-center justify-center font-semibold text-xs shrink-0">
                 {user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
               </div>
               <div className="text-left leading-tight whitespace-nowrap min-w-0">
-                <p className="text-xs font-bold text-content-primary truncate max-w-[150px]">
+                <p className="text-[13px] font-semibold text-content-primary truncate max-w-[140px]">
                   {user.fullName.replace(/\s*\([^)]*\)/g, '').trim() || user.fullName}
                 </p>
-                <p className="text-[11px] text-content-secondary capitalize font-medium truncate max-w-[150px]">
+                <p className="text-[11px] text-content-tertiary capitalize font-medium truncate max-w-[140px]">
                   {user.role}
                 </p>
               </div>
@@ -340,9 +348,9 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={logout}
               title="Sign Out of CyberMind"
-              className="p-2 rounded-xl border border-border bg-surface-subtle hover:bg-status-criticalBg hover:border-status-criticalBorder hover:text-status-critical text-content-secondary transition shadow-2xs shrink-0"
+              className="w-9 h-9 rounded-lg border border-border bg-surface-subtle hover:bg-status-criticalBg hover:border-status-criticalBorder hover:text-status-critical text-content-secondary flex items-center justify-center transition-colors duration-150 shrink-0"
             >
-              <LogOut className="w-4.5 h-4.5" />
+              <LogOut className="w-4 h-4" />
             </button>
           </div>
         )}

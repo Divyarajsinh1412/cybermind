@@ -22,7 +22,10 @@ import {
   apiToggleWorkstationLock,
   apiSendStudentWarning,
   apiUpdateIncidentStatus,
-  apiAcknowledgeAlert
+  apiGenerateEnrollmentToken,
+  apiRevokeWorkstation,
+  apiDeleteWorkstation,
+  apiGetNetworkInfo
 } from '../../services/api';
 
 interface WorkstationDetailsDrawerProps {
@@ -44,13 +47,63 @@ export const WorkstationDetailsDrawer: React.FC<WorkstationDetailsDrawerProps> =
   const [warningMessage, setWarningMessage] = useState('');
   const [showWarningInput, setShowWarningInput] = useState(false);
   const [confirmLockModal, setConfirmLockModal] = useState(false);
+  const [confirmRevokeModal, setConfirmRevokeModal] = useState(false);
+  const [issuedTokenInfo, setIssuedTokenInfo] = useState<any | null>(null);
+  const [lanServerUrl, setLanServerUrl] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen || !system) return null;
 
+  const isRealAgent = system.data_source === 'real_agent';
   const student = system.assignedStudent || {};
   const isLocked = system.status === 'locked';
-  const hasIncident = system.status === 'violation' || system.status === 'suspicious';
+  const isOnlineReal = system.connection_status === 'online';
+
+  const handleGenerateToken = async () => {
+    try {
+      setSubmitting(true);
+      const [tokenData, netData] = await Promise.all([
+        apiGenerateEnrollmentToken(system.id, 120),
+        apiGetNetworkInfo().catch(() => null)
+      ]);
+      setIssuedTokenInfo(tokenData);
+      setLanServerUrl(netData?.recommendedAgentServerUrl || window.location.origin.replace(':3000', ':5000'));
+      setActionFeedback(`One-time registration token generated for ${system.system_id}.`);
+      onRefresh();
+    } catch (err: any) {
+      setActionFeedback(`Failed to generate token: ${err.message}`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleConfirmRevoke = async () => {
+    try {
+      setSubmitting(true);
+      await apiRevokeWorkstation(system.id, 'Revoked via Computer Lab Monitoring drawer');
+      setConfirmRevokeModal(false);
+      setActionFeedback(`Registration revoked for ${system.system_id}. Agent access blocked.`);
+      onRefresh();
+      setTimeout(() => setActionFeedback(null), 4000);
+    } catch (err: any) {
+      setActionFeedback(`Revoke error: ${err.message}`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRemoveDemoPc = async () => {
+    try {
+      setSubmitting(true);
+      await apiDeleteWorkstation(system.id);
+      onRefresh();
+      onClose();
+    } catch (err: any) {
+      setActionFeedback(`Delete error: ${err.message}`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleSendWarning = async () => {
     if (!warningMessage.trim()) return;
@@ -127,26 +180,42 @@ export const WorkstationDetailsDrawer: React.FC<WorkstationDetailsDrawerProps> =
               <div>
                 <div className="flex items-center space-x-2">
                   <h3 className="font-semibold text-content-primary text-base">
-                    Workstation {system.system_id}
+                    {isRealAgent ? `Demo PC ${system.system_id}` : `Workstation ${system.system_id}`}
                   </h3>
-                  <span
-                    className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
-                      system.status === 'locked'
-                        ? 'bg-status-critical/15 text-status-critical'
-                        : system.status === 'violation'
-                        ? 'bg-status-critical/15 text-status-critical'
-                        : system.status === 'suspicious'
-                        ? 'bg-status-warning/15 text-status-warning'
-                        : 'bg-status-success/15 text-status-success'
-                    }`}
-                  >
-                    {system.status === 'in_exam' || system.status === 'compliant'
-                      ? 'Normal'
-                      : system.status.toUpperCase()}
-                  </span>
+                  {isRealAgent ? (
+                    <span
+                      className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                        system.approval_status === 'revoked'
+                          ? 'bg-status-critical/15 text-status-critical'
+                          : isOnlineReal
+                          ? 'bg-status-success/15 text-status-success'
+                          : 'bg-slate-200 text-content-secondary'
+                      }`}
+                    >
+                      {system.approval_status === 'revoked' ? 'REVOKED' : isOnlineReal ? 'ONLINE' : 'OFFLINE'}
+                    </span>
+                  ) : (
+                    <span
+                      className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                        system.status === 'locked'
+                          ? 'bg-status-critical/15 text-status-critical'
+                          : system.status === 'violation'
+                          ? 'bg-status-critical/15 text-status-critical'
+                          : system.status === 'suspicious'
+                          ? 'bg-status-warning/15 text-status-warning'
+                          : 'bg-status-success/15 text-status-success'
+                      }`}
+                    >
+                      {system.status === 'in_exam' || system.status === 'compliant'
+                        ? 'Normal'
+                        : system.status.toUpperCase()}
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs text-content-secondary">
-                  Computer Lab 304 • Row {Math.ceil((parseInt(system.system_id.replace('PC-', '') || '1')) / 6)}, Desk {system.system_id}
+                  {isRealAgent
+                    ? `Authorized Physical Windows Device • ${system.lab_name || 'Computer Lab 304'}`
+                    : `Computer Lab 304 • Row ${Math.ceil((parseInt(system.system_id.replace('PC-', '') || '1')) / 6)}, Desk ${system.system_id}`}
                 </p>
               </div>
             </div>
@@ -169,6 +238,107 @@ export const WorkstationDetailsDrawer: React.FC<WorkstationDetailsDrawerProps> =
               </div>
             )}
 
+            {isRealAgent ? (
+              <>
+                {/* REAL REGISTERED DEMO PC TELEMETRY & EVENTS */}
+                <div className="bg-surface-subtle border border-border rounded-lg p-4 space-y-3">
+                  <div className="flex items-center justify-between border-b border-border pb-2">
+                    <span className="font-semibold text-content-primary flex items-center space-x-2">
+                      <Laptop className="w-3.5 h-3.5 text-brand-primary" />
+                      <span>Physical Windows Endpoint Identity</span>
+                    </span>
+                    <span className={`text-[11px] font-mono flex items-center space-x-1 ${isOnlineReal ? 'text-status-success' : 'text-content-tertiary'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${isOnlineReal ? 'bg-status-success animate-pulse' : 'bg-slate-400'}`} />
+                      <span>{isOnlineReal ? 'Agent Online' : 'Agent Offline'}</span>
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="text-[10px] text-content-tertiary uppercase">Demo PC ID</p>
+                      <p className="font-mono font-semibold text-content-primary text-xs mt-0.5">{system.system_id}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-content-tertiary uppercase">Actual Hostname</p>
+                      <p className="font-mono font-medium text-content-primary text-xs mt-0.5">{system.hostname || 'Awaiting agent'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-content-tertiary uppercase">Local IP Address</p>
+                      <p className="font-mono text-brand-primary text-xs mt-0.5">{system.last_ip || system.ip_address || 'Pending'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-content-tertiary uppercase">Agent Version</p>
+                      <p className="font-mono text-content-primary text-xs mt-0.5">{system.agent_version || 'Not enrolled'}</p>
+                    </div>
+                    <div className="col-span-2">
+                      <p className="text-[10px] text-content-tertiary uppercase">Windows Operating System</p>
+                      <p className="text-content-primary text-xs mt-0.5">{system.os_info || 'Awaiting registration'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-content-tertiary uppercase">Last Heartbeat</p>
+                      <p className="font-mono text-content-primary text-xs mt-0.5">
+                        {system.last_heartbeat ? new Date(system.last_heartbeat).toLocaleString() : 'Never connected'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-content-tertiary uppercase">Registration Status</p>
+                      <p className="font-semibold uppercase text-content-primary text-xs mt-0.5">{system.approval_status || 'approved'}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* One-time token output if regenerated */}
+                {issuedTokenInfo && (
+                  <div className="bg-brand-50 border border-brand-200 rounded-lg p-3.5 space-y-2">
+                    <p className="text-[11px] font-semibold text-brand-primary">
+                      One-Time Registration Command (Shown Once):
+                    </p>
+                    <p className="font-mono text-[10px] bg-slate-900 text-slate-100 p-2 rounded break-all select-all">
+                      python agent.py --device-id {system.system_id} --token &quot;{issuedTokenInfo.enrollmentToken}&quot; --server &quot;{lanServerUrl}&quot;
+                    </p>
+                  </div>
+                )}
+
+                {/* Genuine Agent Event Feed */}
+                <div className="border border-border rounded-lg p-4 space-y-3 bg-white">
+                  <div className="flex items-center justify-between border-b border-border pb-2">
+                    <span className="font-semibold text-content-primary flex items-center space-x-2">
+                      <Clock className="w-3.5 h-3.5 text-brand-primary" />
+                      <span>Actual Permitted Process &amp; Agent Events ({(system.recentEvents || []).length})</span>
+                    </span>
+                    <span className="text-[10px] text-content-tertiary">No keystrokes or files collected</span>
+                  </div>
+
+                  {(system.recentEvents || []).length === 0 ? (
+                    <p className="text-xs text-content-tertiary italic py-2">
+                      No real events recorded yet. Run the agent on {system.system_id} and open Chrome or Notepad to observe live events.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-border max-h-64 overflow-y-auto">
+                      {(system.recentEvents || []).map((ev: any) => (
+                        <div key={ev.id} className="py-2.5 space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-content-primary text-xs">
+                              {ev.label || ev.eventType}
+                            </span>
+                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-status-successBg text-status-success border border-status-successBorder">
+                              Status: {ev.statusLabel || 'Received'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[11px] font-mono text-content-secondary">
+                            <span>Computer: <strong className="text-content-primary">{ev.computer || ev.workstationId || system.system_id}</strong></span>
+                            <span>Event: <strong className="text-brand-primary">{ev.eventType}</strong></span>
+                            <span>Application: <strong className="text-content-primary">{ev.application || ev.processName || 'cybermind-agent'}</strong></span>
+                            <span>Timestamp: {new Date(ev.timestamp).toLocaleString()}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
             {/* 1. Candidate Details Section */}
             <div className="bg-surface-subtle border border-border rounded-lg p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-border pb-2">
@@ -291,6 +461,8 @@ export const WorkstationDetailsDrawer: React.FC<WorkstationDetailsDrawerProps> =
                 </p>
               </div>
             </div>
+              </>
+            )}
 
             {/* 4. Incident Action Form if open warning */}
             {showWarningInput && (
@@ -326,6 +498,38 @@ export const WorkstationDetailsDrawer: React.FC<WorkstationDetailsDrawerProps> =
           </div>
 
           {/* Drawer Footer Actions */}
+          {isRealAgent ? (
+            <div className="p-4 border-t border-border bg-surface-subtle space-y-2.5">
+              <div className="text-[11px] text-content-tertiary font-medium">
+                Demo PC Registration &amp; Security Controls:
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={handleGenerateToken}
+                  disabled={submitting || system.approval_status === 'revoked'}
+                  className="flex items-center justify-center space-x-1.5 py-2 px-3 rounded-md bg-white hover:bg-surface-subtle border border-border text-content-primary font-medium text-xs transition disabled:opacity-50"
+                >
+                  <Network className="w-3.5 h-3.5 text-brand-primary" />
+                  <span>New Reg Token</span>
+                </button>
+                <button
+                  onClick={() => setConfirmRevokeModal(true)}
+                  disabled={submitting || system.approval_status === 'revoked'}
+                  className="flex items-center justify-center space-x-1.5 py-2 px-3 rounded-md bg-white hover:bg-status-critical/5 border border-status-critical/30 text-status-critical font-medium text-xs transition disabled:opacity-50"
+                >
+                  <ShieldAlert className="w-3.5 h-3.5" />
+                  <span>Revoke Demo PC</span>
+                </button>
+              </div>
+              <button
+                onClick={handleRemoveDemoPc}
+                disabled={submitting}
+                className="w-full py-1.5 px-3 rounded-md bg-white hover:bg-surface-subtle border border-border text-content-secondary font-medium text-[11px] transition"
+              >
+                Remove {system.system_id} from Grid
+              </button>
+            </div>
+          ) : (
           <div className="p-4 border-t border-border bg-surface-subtle space-y-2.5">
             <div className="text-[11px] text-content-tertiary font-medium">
               Examiner Actions & Enforcement Controls:
@@ -384,8 +588,38 @@ export const WorkstationDetailsDrawer: React.FC<WorkstationDetailsDrawerProps> =
               )}
             </div>
           </div>
+          )}
         </div>
       </div>
+
+      {/* Confirmation Modal for Revoking Demo PC */}
+      {confirmRevokeModal && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-content-primary/40 backdrop-blur-[1px]">
+          <div className="bg-white border border-border rounded-lg shadow-xl max-w-md w-full p-5 space-y-4 text-xs font-sans">
+            <h4 className="text-sm font-semibold text-content-primary">
+              Revoke Registration for {system.system_id}?
+            </h4>
+            <p className="text-content-secondary leading-relaxed">
+              This will immediately invalidate the device credential for <strong>{system.hostname || system.system_id}</strong>, revoke unused tokens, and disconnect the agent from sending telemetry.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setConfirmRevokeModal(false)}
+                className="px-3 py-1.5 border border-border rounded-md bg-white text-content-secondary font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmRevoke}
+                disabled={submitting}
+                className="px-3 py-1.5 rounded-md bg-status-critical text-white font-medium"
+              >
+                Confirm Revoke
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 2-Step Confirmation Modal for Remote Lock */}
       {confirmLockModal && (

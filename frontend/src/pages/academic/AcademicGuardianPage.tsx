@@ -24,10 +24,14 @@ import {
   apiEscalateIncident,
   apiToggleWorkstationLock,
   apiTriggerScenario,
-  apiResetSimulation
+  apiResetSimulation,
+  apiGetStudentPortal,
+  apiGenerateEnrollmentToken,
+  apiGetNetworkInfo
 } from '../../services/api';
 import { WorkstationDetailsDrawer } from '../../components/academic/WorkstationDetailsDrawer';
 import { LabViolationReportModal } from '../../components/academic/LabViolationReportModal';
+import { LiveMonitoringPanel } from '../../components/academic/LiveMonitoringPanel';
 import { useAuth } from '../../context/AuthContext';
 import {
   GraduationCap,
@@ -60,7 +64,10 @@ import {
   HelpCircle,
   AlertCircle,
   Eye,
-  CheckSquare
+  CheckSquare,
+  Copy,
+  Check,
+  KeyRound
 } from 'lucide-react';
 
 interface AcademicGuardianPageProps {
@@ -72,16 +79,19 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
   activeNavView,
   onOpenAuditReport
 }) => {
-  const { realtimeAlert } = useAuth();
+  const { user, realtimeAlert } = useAuth();
+  const [studentPortalData, setStudentPortalData] = useState<any | null>(null);
 
   // Active sub-navigation tab
   const [activeTab, setActiveTab] = useState<
-    'seating' | 'activity' | 'workstations' | 'students' | 'sessions' | 'ai-monitoring' | 'incidents'
-  >('seating');
+    'live-monitoring' | 'seating' | 'activity' | 'workstations' | 'students' | 'sessions' | 'ai-monitoring' | 'incidents'
+  >(user?.role === 'College IT Administrator' ? 'live-monitoring' : 'seating');
 
   // Sync tab with sidebar selection
   useEffect(() => {
-    if (activeNavView === 'exam-sentinel' || activeNavView === 'exam-monitoring') {
+    if (activeNavView === 'live-monitoring') {
+      setActiveTab('live-monitoring');
+    } else if (activeNavView === 'exam-sentinel' || activeNavView === 'exam-monitoring') {
       setActiveTab('seating');
     } else if (activeNavView === 'lab-workstations') {
       setActiveTab('workstations');
@@ -93,6 +103,14 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
       setActiveTab('incidents');
     }
   }, [activeNavView]);
+
+  useEffect(() => {
+    if (user?.role === 'Student') {
+      apiGetStudentPortal()
+        .then(setStudentPortalData)
+        .catch(() => {});
+    }
+  }, [user?.role]);
 
   // Core Data
   const [labSystems, setLabSystems] = useState<any[]>([]);
@@ -116,6 +134,11 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
   const [showAddStudentModal, setShowAddStudentModal] = useState(false);
   const [editingStudent, setEditingStudent] = useState<any | null>(null);
   const [showAddWorkstationModal, setShowAddWorkstationModal] = useState(false);
+  const [showAddDemoPcModal, setShowAddDemoPcModal] = useState(false);
+  const [demoPcTokenInfo, setDemoPcTokenInfo] = useState<any | null>(null);
+  const [lanInfo, setLanInfo] = useState<any | null>(null);
+  const [customServerUrl, setCustomServerUrl] = useState('');
+  const [copiedDemoCmd, setCopiedDemoCmd] = useState(false);
   const [editingWorkstation, setEditingWorkstation] = useState<any | null>(null);
   const [showAssignSeatModal, setShowAssignSeatModal] = useState(false);
   const [seatAssignmentData, setSeatAssignmentData] = useState<{ studentId: string; systemId: string } | null>(null);
@@ -149,6 +172,10 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
 
   // Fetch initial lab state
   const fetchData = async () => {
+    if (user?.role === 'Student') {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const [sys, inc, doms, stus, exams, webs] = await Promise.all([
@@ -176,9 +203,39 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
     fetchData();
   }, []);
 
-  // Listen to WebSocket realtime alert
+  // Poll real endpoint telemetry & process events quietly every 4 seconds on seating grid
+  useEffect(() => {
+    if (user?.role === 'Student' || activeTab !== 'seating') return;
+    const interval = setInterval(() => {
+      apiGetLabSystems()
+        .then((systems) => {
+          setLabSystems(systems);
+          setInspectedSystem((prev: any) => {
+            if (!prev) return null;
+            return systems.find((s: any) => s.id === prev.id || s.system_id === prev.system_id) || prev;
+          });
+        })
+        .catch(() => {});
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [activeTab, user?.role]);
+
+  // Listen to WebSocket realtime alert & live demo PC process events
   useEffect(() => {
     if (realtimeAlert) {
+      if (realtimeAlert.type === 'DEMO_PC_EVENT') {
+        apiGetLabSystems()
+          .then((systems) => {
+            setLabSystems(systems);
+            setInspectedSystem((prev: any) => {
+              if (!prev) return null;
+              return systems.find((s: any) => s.id === prev.id || s.system_id === prev.system_id) || prev;
+            });
+          })
+          .catch(() => {});
+        return;
+      }
+
       const inc = realtimeAlert.incident;
       const alt = realtimeAlert.alert;
       const sysId = alt?.system_id || inc?.system_id || inc?.lab_system?.system_id || 'PC-14';
@@ -327,46 +384,45 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
   });
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto font-sans text-content-primary">
+    <div className="p-4 sm:p-6 space-y-5 max-w-7xl mx-auto font-sans text-content-primary">
       {/* 1. ACADEMIC DASHBOARD HEADER */}
-      <div className="bg-white border border-border rounded-2xl p-6 sm:p-7 shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div className="bg-white border border-border rounded-xl p-5 shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-3">
-            <h1 className="text-2xl font-black text-content-primary flex items-center space-x-2.5">
-              <span className="p-2 rounded-xl bg-brand-50 text-brand-primary">
-                <GraduationCap className="w-6 h-6" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[18px] sm:text-[22px] font-bold text-content-primary flex items-center gap-2.5">
+              <span className="p-2 rounded-lg bg-brand-50 text-brand-primary border border-brand-200/70">
+                <GraduationCap className="w-5 h-5" />
               </span>
-              <span>Academic Guardian – College Laboratory &amp; Examination Security</span>
+              <span>Academic Guardian – Examination &amp; Lab Security</span>
             </h1>
-            <span className="text-xs font-bold uppercase px-3 py-1 rounded-full bg-brand-primary/10 text-brand-primary border border-brand-primary/20">
+            <span className="text-[11px] font-semibold uppercase px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-primary border border-brand-200">
               Exam Sentinel
             </span>
           </div>
-          <p className="text-sm text-content-secondary mt-1.5 font-medium">
+          <p className="text-[13px] sm:text-[14px] text-content-secondary mt-1">
             Presidency University • School of Information Science • Computer Lab 304 (MCA Wing)
           </p>
-          <div className="flex items-center space-x-4 mt-3 text-xs sm:text-sm text-content-secondary">
-            <span className="flex items-center space-x-2">
-              <Clock className="w-4 h-4 text-content-tertiary" />
-              <span>Active Session:</span>
-              <strong className="text-content-primary font-bold">
-                {activeExam ? `${activeExam.subject_code} - ${activeExam.title}` : 'MCA-402: Cloud Security Examination'}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[12px] sm:text-[13px] text-content-secondary">
+            <span className="flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-content-tertiary" />
+              <span>Session:</span>
+              <strong className="text-content-primary font-semibold">
+                {activeExam ? `${activeExam.subject_code} - ${activeExam.title}` : 'No Active Exam Session'}
               </strong>
             </span>
-            <span className="text-content-tertiary">•</span>
-            <span className="flex items-center space-x-2 text-status-success font-bold">
-              <span className="w-2.5 h-2.5 rounded-full bg-status-success animate-pulse" />
-              <span>Invigilation Live (30 Candidates)</span>
+            <span className="text-content-tertiary hidden sm:inline">•</span>
+            <span className="flex items-center gap-1.5 text-status-success font-semibold">
+              <span className="w-2 h-2 rounded-full bg-status-success" />
+              <span>Invigilation Active ({labSystems.length} Terminals)</span>
             </span>
           </div>
         </div>
 
         {/* Action Controls & Demo Engine */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Automated Demo Toggle */}
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             onClick={toggleDemo}
-            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition shadow-xs ${
+            className={`inline-flex items-center gap-2 h-10 px-4 rounded-lg text-[13px] font-semibold transition-colors duration-150 shadow-2xs ${
               demoRunning
                 ? 'bg-status-warning text-white hover:bg-status-warning/90'
                 : 'bg-brand-primary text-white hover:bg-brand-primary/90'
@@ -385,23 +441,21 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
             )}
           </button>
 
-          {/* Reset Demo Button */}
           <button
             onClick={handleResetLab}
-            className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-white hover:bg-surface-subtle border border-border text-content-secondary text-xs sm:text-sm font-bold transition shadow-xs"
+            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-lg bg-white hover:bg-surface-subtle border border-border text-content-secondary hover:text-content-primary text-[13px] font-semibold transition-colors duration-150"
             title="Reset laboratory systems to clean normal state"
           >
             <RotateCcw className="w-4 h-4" />
             <span>Reset Demo</span>
           </button>
 
-          {/* Export Report Button */}
           <button
             onClick={() => {
               if (onOpenAuditReport) onOpenAuditReport();
               else setShowReportModal(true);
             }}
-            className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-white hover:bg-surface-subtle border border-border text-content-primary text-xs sm:text-sm font-bold transition shadow-xs"
+            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-lg bg-white hover:bg-surface-subtle border border-border text-content-primary text-[13px] font-semibold transition-colors duration-150"
           >
             <Download className="w-4 h-4 text-brand-primary" />
             <span>Lab Violation Report</span>
@@ -509,71 +563,82 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
       )}
 
       {/* 4. CLEAN HORIZONTAL SUMMARY SECTION */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
-        <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-all">
-          <p className="text-[11px] font-bold text-content-tertiary uppercase tracking-wider">Total Registered</p>
-          <div className="flex items-baseline space-x-2 mt-1.5">
-            <span className="text-2xl font-black text-content-primary">{students.length || 30}</span>
-            <span className="text-xs text-content-secondary font-medium">Students</span>
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div className="bg-white border border-border rounded-xl p-4 shadow-card transition-shadow duration-150 hover:shadow-card-hover">
+          <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">Total Registered</p>
+          <div className="flex items-baseline gap-2 mt-1.5">
+            <span className="text-[22px] font-bold text-content-primary">{loading ? '—' : students.length}</span>
+            <span className="text-[12px] text-content-secondary font-medium">Students</span>
           </div>
-          <p className="text-[11px] text-content-tertiary mt-1">Total lab roster</p>
+          <p className="text-[12px] text-content-tertiary mt-1">Total lab roster</p>
         </div>
 
-        <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-all">
-          <p className="text-[11px] font-bold text-content-tertiary uppercase tracking-wider">Connected Desks</p>
-          <div className="flex items-baseline space-x-2 mt-1.5">
-            <span className="text-2xl font-black text-content-primary">{labSystems.length || 30}</span>
-            <span className="text-xs text-status-success font-bold">100% Online</span>
+        <div className="bg-white border border-border rounded-xl p-4 shadow-card transition-shadow duration-150 hover:shadow-card-hover">
+          <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">Connected Desks</p>
+          <div className="flex items-baseline gap-2 mt-1.5">
+            <span className="text-[22px] font-bold text-content-primary">{loading ? '—' : labSystems.length}</span>
+            <span className="text-[12px] text-status-success font-semibold">Online</span>
           </div>
-          <p className="text-[11px] text-content-tertiary mt-1">Live agent connectivity</p>
+          <p className="text-[12px] text-content-tertiary mt-1">Live agent connectivity</p>
         </div>
 
-        <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-all">
-          <p className="text-[11px] font-bold text-content-tertiary uppercase tracking-wider">Normal Systems</p>
-          <div className="flex items-baseline space-x-2 mt-1.5">
-            <span className="text-2xl font-black text-status-success">{normalCount}</span>
-            <span className="text-xs text-content-secondary font-medium">Compliant</span>
+        <div className="bg-white border border-border rounded-xl p-4 shadow-card transition-shadow duration-150 hover:shadow-card-hover">
+          <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">Normal Systems</p>
+          <div className="flex items-baseline gap-2 mt-1.5">
+            <span className="text-[22px] font-bold text-status-success">{loading ? '—' : normalCount}</span>
+            <span className="text-[12px] text-content-secondary font-medium">Compliant</span>
           </div>
-          <p className="text-[11px] text-content-tertiary mt-1">Zero security flags</p>
+          <p className="text-[12px] text-content-tertiary mt-1">Zero security flags</p>
         </div>
 
-        <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-all">
-          <p className="text-[11px] font-bold text-content-tertiary uppercase tracking-wider">Requiring Attention</p>
-          <div className="flex items-baseline space-x-2 mt-1.5">
-            <span className={`text-2xl font-black ${suspiciousCount > 0 ? 'text-status-warning' : 'text-content-primary'}`}>
-              {suspiciousCount}
+        <div className="bg-white border border-border rounded-xl p-4 shadow-card transition-shadow duration-150 hover:shadow-card-hover">
+          <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">Attention Needed</p>
+          <div className="flex items-baseline gap-2 mt-1.5">
+            <span className={`text-[22px] font-bold ${suspiciousCount > 0 ? 'text-status-warning' : 'text-content-primary'}`}>
+              {loading ? '—' : suspiciousCount}
             </span>
-            <span className="text-xs text-content-secondary font-medium">Anomalous</span>
+            <span className="text-[12px] text-content-secondary font-medium">Anomalous</span>
           </div>
-          <p className="text-[11px] text-content-tertiary mt-1">Invigilator review</p>
+          <p className="text-[12px] text-content-tertiary mt-1">Invigilator review</p>
         </div>
 
-        <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-all">
-          <p className="text-[11px] font-bold text-content-tertiary uppercase tracking-wider">Open Incidents</p>
-          <div className="flex items-baseline space-x-2 mt-1.5">
-            <span className={`text-2xl font-black ${violationCount > 0 ? 'text-status-critical' : 'text-content-primary'}`}>
-              {violationCount}
+        <div className="bg-white border border-border rounded-xl p-4 shadow-card transition-shadow duration-150 hover:shadow-card-hover">
+          <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">Open Incidents</p>
+          <div className="flex items-baseline gap-2 mt-1.5">
+            <span className={`text-[22px] font-bold ${violationCount > 0 ? 'text-status-critical' : 'text-content-primary'}`}>
+              {loading ? '—' : violationCount}
             </span>
-            <span className="text-xs text-content-secondary font-medium">Violations</span>
+            <span className="text-[12px] text-content-secondary font-medium">Violations</span>
           </div>
-          <p className="text-[11px] text-content-tertiary mt-1">Active breaches</p>
+          <p className="text-[12px] text-content-tertiary mt-1">Active breaches</p>
         </div>
 
-        <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-all">
-          <p className="text-[11px] font-bold text-content-tertiary uppercase tracking-wider">Locked Systems</p>
-          <div className="flex items-baseline space-x-2 mt-1.5">
-            <span className={`text-2xl font-black ${lockedCount > 0 ? 'text-status-critical' : 'text-content-primary'}`}>
-              {lockedCount}
+        <div className="bg-white border border-border rounded-xl p-4 shadow-card transition-shadow duration-150 hover:shadow-card-hover">
+          <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">Locked Systems</p>
+          <div className="flex items-baseline gap-2 mt-1.5">
+            <span className={`text-[22px] font-bold ${lockedCount > 0 ? 'text-status-critical' : 'text-content-primary'}`}>
+              {loading ? '—' : lockedCount}
             </span>
-            <span className="text-xs text-content-secondary font-medium">Isolated</span>
+            <span className="text-[12px] text-content-secondary font-medium">Isolated</span>
           </div>
-          <p className="text-[11px] text-content-tertiary mt-1">Restricted workstations</p>
+          <p className="text-[12px] text-content-tertiary mt-1">Restricted workstations</p>
         </div>
       </div>
 
       {/* 5. NAVIGATION VIEW TABS */}
       <div className="flex items-center justify-between border-b border-border pb-2 flex-wrap gap-2">
         <div className="flex items-center space-x-1 bg-surface-subtle p-0.5 rounded-lg border border-border flex-wrap">
+          <button
+            onClick={() => setActiveTab('live-monitoring')}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition ${
+              activeTab === 'live-monitoring'
+                ? 'bg-white text-brand-primary shadow-xs font-semibold'
+                : 'text-content-secondary hover:text-content-primary'
+            }`}
+          >
+            Live Endpoint Monitoring
+          </button>
+
           <button
             onClick={() => setActiveTab('seating')}
             className={`px-3 py-1.5 rounded-md text-xs font-medium transition ${
@@ -679,23 +744,47 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
         </div>
       </div>
 
+      {/* 6. TAB VIEW: LIVE REAL ENDPOINT MONITORING */}
+      {activeTab === 'live-monitoring' && user?.role !== 'Student' && (
+        <LiveMonitoringPanel onNotify={showNotification} onRefreshParent={fetchData} />
+      )}
+
+      {/* 6b. STUDENT SELF-SERVICE PORTAL NOTICE */}
+      {user?.role === 'Student' && studentPortalData && (
+        <div className="bg-white border border-border rounded-lg p-5 space-y-3">
+          <h3 className="text-sm font-semibold text-content-primary">Student Security & Session Portal</h3>
+          <p className="text-xs text-content-secondary">
+            Signed in as <strong>{studentPortalData.user?.fullName}</strong> ({studentPortalData.user?.email}).
+            University passwords are never stored in CyberMind. Recent authentication audit activity for your account:
+          </p>
+          <div className="border border-border rounded divide-y divide-border text-xs max-h-48 overflow-y-auto">
+            {(studentPortalData.recentAuthAuditEvents || []).map((ev: any) => (
+              <div key={ev.id} className="px-3 py-2 flex items-center justify-between">
+                <span className="font-mono font-medium">{ev.action}</span>
+                <span className="text-content-tertiary">{ev.ip_address} • {new Date(ev.timestamp).toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* 6. TAB VIEW: SEATING MAP */}
-      {activeTab === 'seating' && (
+      {activeTab === 'seating' && user?.role !== 'Student' && (
         <div className="space-y-4">
           <div className="bg-white border border-border rounded-lg p-5 shadow-xs">
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
-              <div className="flex items-center space-x-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Laptop className="w-4 h-4 text-brand-primary" />
                 <span className="font-semibold text-content-primary text-xs">
-                  2D Computer Laboratory Seating Layout (Computer Lab 304 - 30 Workstations)
+                  2D Computer Laboratory Seating Layout (Computer Lab 304 - {labSystems.length || 30} Workstations)
                 </span>
                 <span className="text-[10px] text-content-tertiary">
                   Click any workstation to open invigilator inspection drawer
                 </span>
               </div>
 
-              {/* Status Legend */}
-              <div className="flex items-center space-x-3 text-[11px] text-content-secondary">
+              {/* Status Legend + Add Demo PC */}
+              <div className="flex flex-wrap items-center gap-3 text-[11px] text-content-secondary">
                 <div className="flex items-center space-x-1.5">
                   <span className="w-2 h-2 rounded-full bg-status-success" />
                   <span>Normal</span>
@@ -712,47 +801,160 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
                   <Lock className="w-3 h-3 text-status-critical" />
                   <span>Locked</span>
                 </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setDemoPcTokenInfo(null);
+                    setCopiedDemoCmd(false);
+                    setShowAddDemoPcModal(true);
+                    try {
+                      const info = await apiGetNetworkInfo();
+                      setLanInfo(info);
+                      setCustomServerUrl(info?.recommendedAgentServerUrl || '');
+                    } catch {
+                      setLanInfo(null);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand-primary text-white hover:bg-brand-primary/90 rounded-md text-[11px] font-medium transition shadow-xs"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Add Demo PC</span>
+                </button>
               </div>
             </div>
 
             {/* Teacher's Podium / Invigilator Front Console */}
-            <div className="mb-5 p-3.5 rounded-xl bg-surface-subtle border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-content-secondary shadow-card">
-              <div className="flex items-center space-x-2.5">
-                <div className="w-3 h-3 rounded-sm bg-brand-primary" />
-                <span className="font-bold text-content-primary">Examiner Station • Lab 304 Podium</span>
-                <span className="text-content-tertiary">|</span>
-                <span className="text-xs sm:text-sm font-semibold text-content-secondary">Invigilator: Dr. S. Mukherjee (Presidency MCA)</span>
+            <div className="mb-4 p-3.5 rounded-lg bg-surface-subtle border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px] text-content-secondary">
+              <div className="flex items-center gap-2">
+                <div className="w-2.5 h-2.5 rounded-sm bg-brand-primary shrink-0" />
+                <span className="font-semibold text-content-primary">Examiner Station • Lab 304 Podium</span>
+                <span className="text-content-tertiary hidden sm:inline">|</span>
+                <span className="hidden sm:inline text-content-secondary">Invigilator: Dr. S. Mukherjee</span>
               </div>
-              <div className="flex items-center space-x-3 text-xs sm:text-sm">
-                <span className="inline-block w-2 h-2 rounded-full bg-status-success animate-pulse" />
-                <span className="font-mono text-content-secondary font-semibold">Gateway: 10.0.4.1</span>
+              <div className="flex items-center gap-2.5 text-[12px]">
+                <span className="inline-block w-2 h-2 rounded-full bg-status-success" />
+                <span className="font-mono text-content-secondary font-medium">Gateway: 10.0.4.1</span>
                 <span className="text-content-tertiary">•</span>
-                <span className="text-brand-primary font-bold">Front of Classroom (Rows 1–5 below)</span>
+                <span className="text-brand-primary font-semibold">Front of Classroom</span>
               </div>
             </div>
 
-            {/* 30-PC Grid: 5 Rows x 6 Workstations with responsive breakpoint breathing space */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-3.5">
-              {filteredSystems.map((sys) => {
+            {/* 30-PC + Registered Demo PCs Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+              {[...filteredSystems]
+                .sort((a, b) => {
+                  const aReal = a.data_source === 'real_agent' ? 0 : 1;
+                  const bReal = b.data_source === 'real_agent' ? 0 : 1;
+                  if (aReal !== bReal) return aReal - bReal;
+                  return String(a.system_id).localeCompare(String(b.system_id));
+                })
+                .map((sys) => {
+                const isRealAgent = sys.data_source === 'real_agent';
+
+                if (isRealAgent) {
+                  const isOnlineReal = sys.connection_status === 'online';
+                  const isRevoked = sys.approval_status === 'revoked';
+                  const latestLabel = sys.latestEvent?.label;
+                  const realBadge = isRevoked
+                    ? 'Revoked'
+                    : latestLabel
+                    ? latestLabel
+                    : isOnlineReal
+                    ? 'Online'
+                    : 'Offline';
+
+                  return (
+                    <button
+                      key={sys.id || sys.system_id}
+                      onClick={() => setInspectedSystem(sys)}
+                      className={`p-3.5 rounded-xl border-2 text-left transition-all duration-150 bg-white shadow-card hover:shadow-card-hover flex flex-col justify-between min-h-[136px] group relative overflow-hidden ${
+                        isRevoked
+                          ? 'border-status-critical/50 bg-status-criticalBg/20'
+                          : isOnlineReal
+                          ? 'border-brand-primary/50 hover:border-brand-primary'
+                          : 'border-slate-300 hover:border-brand-300'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between pb-1 gap-1">
+                          <div className="flex items-center gap-1 min-w-0">
+                            <Monitor className="w-3.5 h-3.5 text-brand-primary shrink-0" />
+                            <span className="font-mono font-bold text-content-primary text-[11px] whitespace-nowrap group-hover:text-brand-primary">
+                              {sys.system_id}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="text-[8px] font-semibold uppercase px-1 py-0.5 rounded bg-brand-50 text-brand-primary border border-brand-200 whitespace-nowrap">
+                              REAL
+                            </span>
+                            <span
+                              className={`inline-block rounded-full h-2 w-2 ${
+                                isOnlineReal ? 'bg-status-success' : 'bg-slate-400'
+                              }`}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="mt-1 space-y-0.5">
+                          <p className="font-semibold text-content-primary text-[11px] truncate" title={sys.hostname}>
+                            {sys.hostname || 'Awaiting Agent'}
+                          </p>
+                          <p className="text-[10px] text-content-secondary truncate" title={sys.os_info}>
+                            {sys.os_info || 'Windows Pending'}
+                          </p>
+                          <p className="font-mono text-[10px] text-content-tertiary truncate">
+                            {sys.last_heartbeat
+                              ? `HB: ${new Date(sys.last_heartbeat).toLocaleTimeString()}`
+                              : 'No heartbeat yet'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="pt-1.5 mt-1.5 border-t border-border/80 space-y-1">
+                        <div className="text-brand-primary font-mono text-[10px] truncate" title={sys.last_ip || sys.ip_address}>
+                          {sys.last_ip || sys.ip_address || 'Pending IP'}
+                        </div>
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[9px] text-content-tertiary uppercase">
+                            {isOnlineReal ? 'Online' : 'Offline'}
+                          </span>
+                          <span
+                            className={`font-semibold text-[9px] px-1.5 py-0.5 rounded truncate max-w-[120px] ${
+                              isRevoked
+                                ? 'bg-status-criticalBg text-status-critical border border-status-criticalBorder'
+                                : isOnlineReal
+                                ? 'bg-status-successBg text-status-success border border-status-successBorder'
+                                : 'bg-slate-100 text-content-secondary border border-border'
+                            }`}
+                            title={realBadge}
+                          >
+                            {realBadge}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                }
+
                 const student = sys.assignedStudent;
                 const isViolation = sys.status === 'violation';
                 const isSuspicious = sys.status === 'suspicious';
                 const isLocked = sys.status === 'locked';
 
-                let cardBorder = 'border-border hover:border-brand-primary/60';
+                let cardBorder = 'border-border hover:border-brand-300';
                 let statusBadgeBg = 'bg-status-success';
                 let statusText = 'Normal';
 
                 if (isLocked) {
-                  cardBorder = 'border-status-critical/60 bg-status-criticalBg/40 shadow-xs';
+                  cardBorder = 'border-status-critical/60 bg-status-criticalBg/30';
                   statusBadgeBg = 'bg-status-critical';
                   statusText = 'Locked';
                 } else if (isViolation) {
-                  cardBorder = 'border-status-critical bg-status-criticalBg/60 shadow-md ring-2 ring-status-critical/30';
+                  cardBorder = 'border-status-critical bg-status-criticalBg/40 ring-1 ring-status-critical/30';
                   statusBadgeBg = 'bg-status-critical';
                   statusText = 'Incident';
                 } else if (isSuspicious) {
-                  cardBorder = 'border-status-warning bg-status-warningBg/50 shadow-md ring-2 ring-status-warning/30';
+                  cardBorder = 'border-status-warning bg-status-warningBg/40 ring-1 ring-status-warning/30';
                   statusBadgeBg = 'bg-status-warning';
                   statusText = 'Review';
                 }
@@ -761,52 +963,44 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
                   <button
                     key={sys.id || sys.system_id}
                     onClick={() => setInspectedSystem(sys)}
-                    className={`p-3.5 rounded-xl border text-left transition bg-white shadow-card hover:shadow-card-hover hover:-translate-y-1 duration-200 ${cardBorder} flex flex-col justify-between min-h-[145px] group relative overflow-hidden`}
+                    className={`p-3.5 rounded-xl border text-left transition-all duration-150 bg-white shadow-card hover:shadow-card-hover ${cardBorder} flex flex-col justify-between min-h-[136px] group relative overflow-hidden`}
                   >
-                    {/* Top Screen Bezel bar */}
-                    <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-brand-primary/20 to-transparent" />
-
                     <div>
                       <div className="flex items-center justify-between pb-1">
-                        <div className="flex items-center space-x-1.5">
-                          <Monitor className="w-4 h-4 text-brand-primary/80 group-hover:text-brand-primary transition" />
-                          <span className="font-mono font-extrabold text-content-primary text-sm group-hover:text-brand-primary transition">
+                        <div className="flex items-center gap-1.5">
+                          <Monitor className="w-4 h-4 text-brand-primary/80 group-hover:text-brand-primary transition-colors duration-150" />
+                          <span className="font-mono font-bold text-content-primary text-[13px] group-hover:text-brand-primary transition-colors duration-150">
                             {sys.system_id}
                           </span>
                         </div>
-                        <div className="flex items-center space-x-1.5">
+                        <div className="flex items-center gap-1.5">
                           {isLocked && <Lock className="w-3.5 h-3.5 text-status-critical" />}
-                          <span className="relative flex h-2.5 w-2.5">
-                            {(isViolation || isSuspicious) && (
-                              <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isViolation ? 'bg-status-critical' : 'bg-status-warning'}`} />
-                            )}
-                            <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${statusBadgeBg}`} />
-                          </span>
+                          <span className={`inline-block rounded-full h-2 w-2 ${statusBadgeBg}`} />
                         </div>
                       </div>
 
                       {/* Student Avatar + Info */}
-                      <div className="mt-2 flex items-center space-x-2">
-                        <div className="w-6 h-6 rounded-full bg-brand-50 text-brand-primary font-bold text-[10px] flex items-center justify-center shrink-0 border border-brand-200">
+                      <div className="mt-2 flex items-center gap-2">
+                        <div className="w-6 h-6 rounded-full bg-brand-50 text-brand-primary font-semibold text-[11px] flex items-center justify-center shrink-0 border border-brand-200">
                           {student?.name ? student.name.charAt(0).toUpperCase() : 'V'}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="font-bold text-content-primary text-xs truncate leading-tight">
+                          <p className="font-semibold text-content-primary text-[13px] truncate leading-tight">
                             {student?.name || 'Vacant Desk'}
                           </p>
-                          <p className="font-mono text-[10px] sm:text-[11px] text-content-tertiary truncate">
+                          <p className="font-mono text-[11px] text-content-tertiary truncate">
                             {student?.rollNumber || 'Unassigned'}
                           </p>
                         </div>
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-border/80 flex items-center justify-between gap-1.5 text-xs">
-                      <span className="text-content-secondary font-mono text-[10px] sm:text-[11px] truncate min-w-0" title={sys.ip_address}>
+                    <div className="pt-2 mt-2 border-t border-border/80 flex items-center justify-between gap-1.5">
+                      <span className="text-content-secondary font-mono text-[11px] truncate min-w-0" title={sys.ip_address}>
                         {sys.ip_address}
                       </span>
                       <span
-                        className={`font-extrabold uppercase tracking-wider text-[9px] px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap ${
+                        className={`font-semibold uppercase tracking-wide text-[10px] px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap ${
                           isViolation || isLocked
                             ? 'bg-status-criticalBg text-status-critical border border-status-criticalBorder'
                             : isSuspicious
@@ -1584,6 +1778,165 @@ export const AcademicGuardianPage: React.FC<AcademicGuardianPageProps> = ({
       {/* 14. LAB VIOLATION REPORT MODAL */}
       {showReportModal && (
         <LabViolationReportModal onClose={() => setShowReportModal(false)} />
+      )}
+
+      {/* 15b. MODAL: ADD PHYSICAL DEMO PC (DEMO-PC-01 / DEMO-PC-02) */}
+      {showAddDemoPcModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg border border-border max-w-lg w-full p-6 shadow-xl space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <div>
+                <h3 className="text-sm font-semibold text-content-primary">
+                  Add Physical Windows Demo PC
+                </h3>
+                <p className="text-[11px] text-content-tertiary">
+                  Connect up to two authorized Windows machines (DEMO-PC-01 &amp; DEMO-PC-02) into the grid
+                </p>
+              </div>
+              <button
+                onClick={() => setShowAddDemoPcModal(false)}
+                className="px-2 py-1 border border-border rounded text-content-secondary hover:bg-surface-subtle"
+              >
+                Close
+              </button>
+            </div>
+
+            {!demoPcTokenInfo ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const f = e.target as any;
+                  const slotId = f.demoSlot.value;
+                  try {
+                    const existingActive = labSystems.find(
+                      (s) => s.system_id === slotId && s.approval_status !== 'revoked'
+                    );
+                    let wsId = existingActive?.id;
+                    if (!wsId) {
+                      const created = await apiCreateWorkstation({
+                        systemId: slotId,
+                        hostname: f.hostname.value.trim() || `${slotId}.local`,
+                        labName: 'Computer Lab 304',
+                        roomNumber: '304',
+                        osInfo: 'Pending Windows Agent',
+                        approvalStatus: 'approved',
+                        dataSource: 'real_agent'
+                      });
+                      wsId = created.id;
+                    }
+                    const tok = await apiGenerateEnrollmentToken(wsId, 120);
+                    setDemoPcTokenInfo({
+                      ...tok,
+                      serverUrl: customServerUrl || lanInfo?.recommendedAgentServerUrl || window.location.origin.replace(':3000', ':5000')
+                    });
+                    showNotification(`${slotId} registered — copy one-time token for Windows agent`);
+                    fetchData();
+                  } catch (err: any) {
+                    showNotification(err.message, 'error');
+                  }
+                }}
+                className="space-y-3"
+              >
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-content-secondary mb-1 font-medium">Demo PC Slot</label>
+                    <select
+                      name="demoSlot"
+                      defaultValue={
+                        labSystems.some((s) => s.system_id === 'DEMO-PC-01' && s.approval_status !== 'revoked')
+                          ? 'DEMO-PC-02'
+                          : 'DEMO-PC-01'
+                      }
+                      className="w-full px-3 py-1.5 border border-border rounded bg-white font-mono"
+                    >
+                      <option value="DEMO-PC-01">DEMO-PC-01</option>
+                      <option value="DEMO-PC-02">DEMO-PC-02</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-content-secondary mb-1 font-medium">Label / Computer Note (Optional)</label>
+                    <input
+                      name="hostname"
+                      placeholder="Auto-detected by Windows agent"
+                      className="w-full px-3 py-1.5 border border-border rounded"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-content-secondary mb-1 font-medium">
+                    Backend LAN / HTTPS URL (Used by Remote Demo PC)
+                  </label>
+                  <input
+                    value={customServerUrl}
+                    onChange={(e) => setCustomServerUrl(e.target.value)}
+                    placeholder="http://192.168.x.x:5000"
+                    required
+                    className="w-full px-3 py-1.5 border border-border rounded font-mono text-brand-primary"
+                  />
+                  {lanInfo?.lanUrls?.length > 0 && (
+                    <p className="text-[10px] text-content-tertiary mt-1">
+                      Detected server LAN address(es): <span className="font-mono">{lanInfo.lanUrls.join(', ')}</span>
+                    </p>
+                  )}
+                </div>
+
+                <div className="p-2.5 rounded bg-brand-50/70 border border-brand-200 text-[11px] text-content-secondary">
+                  Only authorized Windows hostnames, LAN IP, OS version, heartbeats, and Chrome/Notepad start/stop events are collected.
+                </div>
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddDemoPcModal(false)}
+                    className="px-3 py-1.5 border border-border rounded text-content-secondary"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-brand-primary text-white rounded font-medium hover:bg-brand-primary/90"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>Register &amp; Generate Token</span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="space-y-3">
+                <div className="p-3 bg-status-success/10 border border-status-success/30 rounded-md text-content-primary">
+                  <strong>{demoPcTokenInfo.systemId}</strong> is ready in the Computer Lab grid. Run this command inside the <code className="font-mono">endpoint-agent/</code> folder on that Windows PC:
+                </div>
+                <div className="bg-slate-900 text-slate-100 p-3 rounded font-mono text-[11px] break-all select-all">
+                  python agent.py --device-id {demoPcTokenInfo.systemId} --token &quot;{demoPcTokenInfo.enrollmentToken}&quot; --server &quot;{demoPcTokenInfo.serverUrl}&quot;
+                </div>
+                <div className="flex items-center justify-between pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(
+                        `python agent.py --device-id ${demoPcTokenInfo.systemId} --token "${demoPcTokenInfo.enrollmentToken}" --server "${demoPcTokenInfo.serverUrl}"`
+                      );
+                      setCopiedDemoCmd(true);
+                      setTimeout(() => setCopiedDemoCmd(false), 2500);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-50 border border-brand-200 text-brand-primary rounded font-medium"
+                  >
+                    {copiedDemoCmd ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedDemoCmd ? 'Copied Command' : 'Copy Command'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddDemoPcModal(false)}
+                    className="px-3.5 py-1.5 bg-brand-primary text-white rounded font-medium"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* 15. MODAL: REGISTER NEW WORKSTATION */}

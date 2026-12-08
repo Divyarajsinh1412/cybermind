@@ -120,37 +120,37 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onBackToLanding }) => {
   };
 
   return (
-    <div className="min-h-screen bg-surface-bg flex items-center justify-center p-6 font-sans text-content-primary">
-      <div className="max-w-lg w-full space-y-6">
+    <div className="min-h-screen bg-surface-bg flex items-center justify-center p-4 sm:p-6 font-sans text-content-primary">
+      <div className="max-w-md w-full space-y-5">
         {/* Back to Platform Overview / First Page */}
         {onBackToLanding && (
           <div className="flex justify-start">
             <button
               type="button"
               onClick={onBackToLanding}
-              className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-white border border-border text-xs sm:text-sm font-bold text-content-secondary hover:text-brand-primary hover:border-brand-primary/40 shadow-xs transition"
+              className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-white border border-border text-[13px] font-semibold text-content-secondary hover:text-brand-primary hover:border-brand-300 shadow-2xs transition-colors duration-150"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Back to Platform Overview / Home</span>
+              <span>Back to Platform Overview</span>
             </button>
           </div>
         )}
 
         {/* Brand Banner */}
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-brand-primary text-white flex items-center justify-center shadow-md mx-auto mb-2">
-            <Shield className="w-7 h-7" />
+        <div className="text-center space-y-1.5">
+          <div className="w-10 h-10 rounded-xl bg-brand-primary text-white flex items-center justify-center shadow-xs mx-auto mb-2">
+            <Shield className="w-5 h-5" />
           </div>
-          <h1 className="text-3xl font-black tracking-tight text-content-primary">
+          <h1 className="text-[26px] sm:text-[28px] font-bold tracking-tight text-content-primary">
             CyberMind
           </h1>
-          <p className="text-sm text-content-secondary max-w-md mx-auto font-medium">
-            Intelligent Threat Detection, Monitoring &amp; Prevention Platform
+          <p className="text-[14px] text-content-secondary max-w-sm mx-auto">
+            Enterprise Threat Detection &amp; Monitoring Platform
           </p>
         </div>
 
         {/* Content Card */}
-        <div className="bg-white p-8 rounded-2xl border border-border shadow-card space-y-6">
+        <div className="bg-white p-5 sm:p-6 rounded-xl border border-border shadow-card space-y-5">
           {/* Mode Switcher Tabs */}
           <div className="flex bg-surface-subtle p-1 rounded-xl border border-border">
             <button
@@ -251,10 +251,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onBackToLanding }) => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 px-5 rounded-xl bg-brand-primary hover:bg-brand-primary/90 text-white text-sm font-bold transition shadow-md flex items-center justify-center space-x-2 disabled:opacity-50"
+                className="w-full h-11 px-4 rounded-lg bg-brand-primary hover:bg-brand-primary/90 text-white text-[14px] font-semibold transition-colors duration-150 shadow-xs flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {loading ? (
-                  <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <>
                     <span>Sign In to Console</span>
@@ -397,46 +397,46 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onBackToLanding }) => {
           )}
 
           {/* QUICK DEMO LOGINS */}
-          <div className="pt-5 border-t border-border space-y-2.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-content-tertiary block text-center">
-              Quick 1-Click Evaluation Accounts
+          <div className="pt-4 border-t border-border space-y-2.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-content-tertiary block text-center">
+              Quick Evaluation Accounts
             </span>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-2.5">
               <button
                 type="button"
                 onClick={() => handleQuickLogin('examiner@cybermind.com')}
-                className="p-3 rounded-xl bg-surface-subtle hover:bg-white border border-border hover:border-brand-primary/40 text-center transition group shadow-2xs"
+                className="p-2.5 rounded-lg bg-surface-subtle hover:bg-white border border-border hover:border-brand-300 text-center transition-colors duration-150"
                 title="Academic Guardian: examiner@cybermind.com"
               >
-                <GraduationCap className="w-5 h-5 text-brand-primary mx-auto mb-1.5 group-hover:scale-110 transition-transform" />
-                <span className="text-xs font-bold text-content-primary block">Examiner</span>
-                <span className="text-[11px] text-content-tertiary block font-medium">Academic</span>
+                <GraduationCap className="w-4 h-4 text-brand-primary mx-auto mb-1" />
+                <span className="text-[12px] font-semibold text-content-primary block">Examiner</span>
+                <span className="text-[11px] text-content-tertiary block">Academic</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleQuickLogin('business@cybermind.com')}
-                className="p-3 rounded-xl bg-surface-subtle hover:bg-white border border-border hover:border-brand-primary/40 text-center transition group shadow-2xs"
+                className="p-2.5 rounded-lg bg-surface-subtle hover:bg-white border border-border hover:border-brand-300 text-center transition-colors duration-150"
                 title="Business Guardian: business@cybermind.com"
               >
-                <Briefcase className="w-5 h-5 text-brand-primary mx-auto mb-1.5 group-hover:scale-110 transition-transform" />
-                <span className="text-xs font-bold text-content-primary block">Executive</span>
-                <span className="text-[11px] text-content-tertiary block font-medium">Business</span>
+                <Briefcase className="w-4 h-4 text-brand-primary mx-auto mb-1" />
+                <span className="text-[12px] font-semibold text-content-primary block">Executive</span>
+                <span className="text-[11px] text-content-tertiary block">Business</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleQuickLogin('it.admin@cybermind.local')}
-                className="p-3 rounded-xl bg-surface-subtle hover:bg-white border border-border hover:border-brand-primary/40 text-center transition group shadow-2xs"
+                className="p-2.5 rounded-lg bg-surface-subtle hover:bg-white border border-border hover:border-brand-300 text-center transition-colors duration-150"
                 title="Enterprise SOC: it.admin@cybermind.local"
               >
-                <Layers className="w-5 h-5 text-brand-primary mx-auto mb-1.5 group-hover:scale-110 transition-transform" />
-                <span className="text-xs font-bold text-content-primary block">IT SOC Lead</span>
-                <span className="text-[11px] text-content-tertiary block font-medium">Operations</span>
+                <Layers className="w-4 h-4 text-brand-primary mx-auto mb-1" />
+                <span className="text-[12px] font-semibold text-content-primary block">IT SOC Lead</span>
+                <span className="text-[11px] text-content-tertiary block">Operations</span>
               </button>
             </div>
-            <div className="text-center text-xs text-content-tertiary pt-1 font-medium">
-              Demo Credentials: <span className="font-mono font-bold text-content-primary">Password@123</span>
+            <div className="text-center text-[12px] text-content-tertiary pt-1">
+              Password: <span className="font-mono font-semibold text-content-primary">Password@123</span>
             </div>
           </div>
         </div>

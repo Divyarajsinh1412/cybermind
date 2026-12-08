@@ -54,9 +54,9 @@ app.locals.broadcastAlert = broadcastAlert;
 
 // Global Middleware
 app.use(cors({
-  origin: '*',
+  origin: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',').map(s => s.trim()) : '*',
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-workstation-id', 'x-device-token']
 }));
 
 app.use(express.json());
@@ -114,6 +114,10 @@ try {
   app.use('/api/ptdl', require('./routes/ptdlRoutes'));
 } catch (e) {}
 
+try {
+  app.use('/api/agent', require('./routes/agentRoutes'));
+} catch (e) {}
+
 // Serve Static Frontend Assets in Production / Render
 const path = require('path');
 const fs = require('fs');
@@ -148,6 +152,9 @@ if (require.main === module) {
         await initializeDatabase();
         logger.info('✅ [Render/Production] Database initialized successfully.');
       }
+      const { ensureMonitoringSchema } = require('../database/migrate_monitoring');
+      await ensureMonitoringSchema();
+      logger.info('✅ [Academic Guardian] Workstation monitoring schema verified.');
     } catch (dbInitErr) {
       logger.warn(`Database check note: ${dbInitErr.message}`);
     }
@@ -158,6 +165,13 @@ if (require.main === module) {
       logger.info(`📡 Server running on http://${HOST}:${PORT}`);
       logger.info(`🔔 WebSocket Alert Stream on ws://${HOST}:${PORT}/ws/alerts`);
       logger.info(`=======================================================`);
+
+      // Periodic workstation offline detection sweep (25s heartbeat timeout)
+      const { markStaleWorkstationsOffline } = require('./controllers/agentController');
+      const sweepTimer = setInterval(() => {
+        markStaleWorkstationsOffline(25).catch(() => {});
+      }, 10 * 1000);
+      if (typeof sweepTimer.unref === 'function') sweepTimer.unref();
     });
   })();
 }

@@ -31,9 +31,12 @@ async function initializeDatabase() {
     'authentication_events',
     'security_events',
     'assets',
+    'device_heartbeats',
+    'device_enrollments',
     'student_system_assignments',
     'exam_sessions',
     'lab_systems',
+    'labs',
     'students',
     'permissions',
     'users',
@@ -861,6 +864,9 @@ async function initializeDatabase() {
       details: JSON.stringify({ title: 'MCA-402 Exam Session activated with 4 registered student seats.' })
     }
   ]);
+
+  const { ensureMonitoringSchema } = require('./migrate_monitoring');
+  await ensureMonitoringSchema();
 
   console.log('[CyberMind] Database initialization & seeding completed successfully!');
 }

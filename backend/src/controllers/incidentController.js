@@ -166,10 +166,60 @@ const acknowledgeAlert = async (req, res, next) => {
   }
 };
 
+const addIncidentNote = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { note } = req.body || {};
+
+    if (!note || !String(note).trim()) {
+      return errorResponse(res, 'Analyst note text is required', 400);
+    }
+
+    const incident = await db('incidents').where('id', id).first();
+    if (!incident) {
+      return errorResponse(res, 'Incident not found', 404);
+    }
+
+    const now = new Date();
+    let history = [];
+    try {
+      history = incident.resolution_history ? JSON.parse(incident.resolution_history) : [];
+    } catch {
+      history = [];
+    }
+    history.push({
+      timestamp: now.toISOString(),
+      actor: req.user.full_name || req.user.email,
+      action: 'ANALYST_NOTE',
+      note: String(note).trim()
+    });
+
+    await db('incidents').where('id', id).update({
+      analyst_notes: String(note).trim(),
+      resolution_history: JSON.stringify(history),
+      updated_at: now
+    });
+
+    await logAudit({
+      userId: req.user.id,
+      action: 'INCIDENT_NOTE_ADDED',
+      resourceType: 'INCIDENT',
+      resourceId: id,
+      ipAddress: req.ip,
+      details: { note: String(note).trim() }
+    });
+
+    return successResponse(res, { id, analystNotes: String(note).trim(), resolutionHistory: history }, 'Analyst note saved');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getAllIncidents,
   getIncidentById,
   updateIncidentStatus,
-  acknowledgeAlert
+  acknowledgeAlert,
+  addIncidentNote
 };
 

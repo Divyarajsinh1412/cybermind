@@ -36,12 +36,12 @@ export default {
           dark: '#CBD5E1',
         },
         content: {
-          primary: '#202B3C',   // Primary Text
-          secondary: '#687386', // Secondary Text
-          tertiary: '#9AA5B5',  // Tertiary / Metadata
-          muted: '#9AA5B5',     // Metadata & Disabled
+          primary: '#1E293B',   // Primary Text (Accessible Slate-Navy)
+          secondary: '#475569', // Secondary Text
+          tertiary: '#64748B',  // Supporting Labels (WCAG AA Contrast)
+          muted: '#94A3B8',     // Disabled / Muted
         },
-        'content-tertiary': '#9AA5B5',
+        'content-tertiary': '#64748B',
         status: {
           success: '#2E7D32',
           successBg: '#E8F5E9',
@@ -62,18 +62,18 @@ export default {
         mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
       },
       boxShadow: {
-        '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.03)',
-        xs: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-        sm: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-        DEFAULT: '0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.04)',
-        md: '0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -1px rgba(0, 0, 0, 0.04)',
-        lg: '0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04)',
-        card: '0 2px 8px -1px rgba(0, 0, 0, 0.06), 0 1px 3px 0 rgba(0, 0, 0, 0.04)',
-        'card-hover': '0 12px 28px -4px rgba(49, 92, 133, 0.14), 0 4px 10px -2px rgba(49, 92, 133, 0.06)',
-        glow: '0 0 25px -4px rgba(49, 92, 133, 0.28)',
-        'glow-critical': '0 0 25px -4px rgba(198, 40, 40, 0.35)',
-        'glow-warning': '0 0 25px -4px rgba(183, 110, 0, 0.3)',
-        'glow-success': '0 0 25px -4px rgba(46, 125, 50, 0.3)',
+        '2xs': '0 1px 2px 0 rgba(15, 23, 42, 0.03)',
+        xs: '0 1px 2px 0 rgba(15, 23, 42, 0.05)',
+        sm: '0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px 0 rgba(15, 23, 42, 0.04)',
+        DEFAULT: '0 1px 3px 0 rgba(15, 23, 42, 0.07), 0 1px 2px 0 rgba(15, 23, 42, 0.04)',
+        md: '0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -1px rgba(15, 23, 42, 0.03)',
+        lg: '0 10px 15px -3px rgba(15, 23, 42, 0.07), 0 4px 6px -2px rgba(15, 23, 42, 0.03)',
+        card: '0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.03)',
+        'card-hover': '0 4px 12px -2px rgba(30, 58, 95, 0.10), 0 2px 4px -1px rgba(15, 23, 42, 0.04)',
+        glow: '0 0 16px -4px rgba(49, 92, 133, 0.18)',
+        'glow-critical': '0 0 16px -4px rgba(198, 40, 40, 0.22)',
+        'glow-warning': '0 0 16px -4px rgba(183, 110, 0, 0.2)',
+        'glow-success': '0 0 16px -4px rgba(46, 125, 50, 0.2)',
       },
       keyframes: {
         radarSweep: {

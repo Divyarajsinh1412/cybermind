@@ -3,6 +3,7 @@ const db = require('../models/db');
 const { successResponse, errorResponse } = require('../utils/response');
 const { logAudit } = require('../middleware/auditLogger');
 const logger = require('../utils/logger');
+const { markStaleWorkstationsOffline } = require('./agentController');
 
 /**
  * GET /api/academic/overview
@@ -11,6 +12,7 @@ const logger = require('../utils/logger');
 const getOverview = async (req, res, next) => {
   try {
     const orgId = req.user.organization_id || 'org-academic-01';
+    await markStaleWorkstationsOffline();
 
     // 1. Total Registered Students
     const studentCountRes = await db('students')
@@ -28,9 +30,18 @@ const getOverview = async (req, res, next) => {
     // 3. Connected Lab Systems
     const systems = await db('lab_systems')
       .where('organization_id', orgId)
-      .select('id', 'system_id', 'status', 'lab_name');
+      .select('id', 'system_id', 'status', 'lab_name', 'data_source', 'connection_status', 'approval_status');
     const totalLabSystems = systems.length;
     const onlineLabSystems = systems.filter(s => s.status === 'online' || s.status === 'in_exam').length;
+
+    const realOnly = systems.filter(s => s.data_source === 'real_agent');
+    const realAlertsCountRes = await db('alerts')
+      .join('incidents', 'alerts.incident_id', 'incidents.id')
+      .where('incidents.organization_id', orgId)
+      .andWhere('alerts.data_source', 'real_agent')
+      .andWhere('alerts.is_acknowledged', false)
+      .count('alerts.id as count')
+      .first();
 
     // 4. Incident counts
     const incidents = await db('incidents')
@@ -51,7 +62,14 @@ const getOverview = async (req, res, next) => {
       unauthorizedAccessAttempts,
       restrictedAiAttempts,
       criticalAlerts,
-      pendingReviewCount
+      pendingReviewCount,
+      realWorkstations: {
+        total: realOnly.length,
+        online: realOnly.filter(s => s.connection_status === 'online').length,
+        offline: realOnly.filter(s => s.connection_status !== 'online').length,
+        pendingApproval: realOnly.filter(s => s.approval_status === 'pending').length,
+        activeAlerts: Number(realAlertsCountRes?.count || 0)
+      }
     });
   } catch (err) {
     next(err);
@@ -65,15 +83,20 @@ const getOverview = async (req, res, next) => {
 const getLabSystems = async (req, res, next) => {
   try {
     const orgId = req.user.organization_id || 'org-academic-01';
+    await markStaleWorkstationsOffline();
 
     const activeExam = await db('exam_sessions')
       .where('organization_id', orgId)
       .andWhere('status', 'active')
       .first();
 
-    const systems = await db('lab_systems')
+    const rawSystems = await db('lab_systems')
       .where('organization_id', orgId)
       .orderBy('system_id', 'asc');
+    const systems = rawSystems.map(({ device_credential_hash, ...safeSys }) => ({
+      ...safeSys,
+      hasDeviceCredential: Boolean(device_credential_hash)
+    }));
 
     let assignments = [];
     if (activeExam) {
@@ -133,10 +156,63 @@ const getLabSystems = async (req, res, next) => {
       'PC-03': 'cmd.exe - nmap -sS -p 22,80,445 192.168.10.0/24'
     };
 
+    const realSystemIds = systems.filter(s => s.data_source === 'real_agent').map(s => s.id);
+    const realEventsList = realSystemIds.length > 0
+      ? await db('security_events')
+        .whereIn('workstation_id', realSystemIds)
+        .andWhere('data_source', 'real_agent')
+        .orderBy('timestamp', 'desc')
+        .limit(100)
+      : [];
+
     const mappedSystems = systems.map(sys => {
       const assignment = assignments.find(a => a.lab_system_id === sys.id);
       const incident = recentIncidents.find(i => i.lab_system_id === sys.id);
       const evidence = incident ? evidenceList.filter(e => e.incident_id === incident.id) : [];
+
+      if (sys.data_source === 'real_agent') {
+        const wsEvents = realEventsList
+          .filter(ev => ev.workstation_id === sys.id)
+          .slice(0, 20)
+          .map(ev => {
+            let parsed = {};
+            try {
+              parsed = typeof ev.raw_payload === 'string' ? JSON.parse(ev.raw_payload) : (ev.raw_payload || {});
+            } catch {
+              parsed = {};
+            }
+            return {
+              id: ev.id,
+              computer: sys.system_id,
+              workstationId: sys.system_id,
+              eventType: ev.event_category,
+              application: ev.process_name || parsed.processName || 'cybermind-agent',
+              statusLabel: 'Received',
+              label: parsed.label || parsed.description || ev.event_category,
+              processName: ev.process_name || parsed.processName || null,
+              timestamp: ev.timestamp
+            };
+          });
+
+        const latestEvent = wsEvents[0] || null;
+        return {
+          ...sys,
+          activeApp: latestEvent ? latestEvent.label : null,
+          latestEvent,
+          recentEvents: wsEvents,
+          assignedStudent: null,
+          activeIncident: incident ? {
+            id: incident.id,
+            title: incident.title,
+            severity: incident.severity,
+            category: incident.category,
+            plainEnglishSummary: incident.plain_english_summary,
+            technicalDescription: incident.technical_description,
+            createdAt: incident.created_at,
+            evidence
+          } : null
+        };
+      }
 
       let activeApp = 'SafeExamBrowser.exe • IDE Editor';
       if (incident && defaultApps[sys.system_id]) {
@@ -146,6 +222,8 @@ const getLabSystems = async (req, res, next) => {
       return {
         ...sys,
         activeApp,
+        latestEvent: null,
+        recentEvents: [],
         assignedStudent: assignment ? {
           id: assignment.student_id,
           name: assignment.student_name,
@@ -370,44 +448,102 @@ const deleteStudent = async (req, res, next) => {
 const createWorkstation = async (req, res, next) => {
   try {
     const orgId = req.user.organization_id || 'org-academic-01';
-    const { systemId, hostname, ipAddress, macAddress, labName, status } = req.body;
+    const {
+      systemId,
+      hostname,
+      ipAddress,
+      macAddress,
+      labId,
+      labName,
+      roomNumber,
+      osInfo,
+      agentVersion,
+      approvalStatus,
+      dataSource,
+      status
+    } = req.body;
 
-    const resolvedLabName = (labName && labName.trim()) || 'Computer Lab 304';
-    if (!systemId || !ipAddress) {
-      return errorResponse(res, 'System ID and IP address are required', 400);
+    let resolvedLabId = labId || null;
+    let resolvedLabName = (labName && labName.trim()) || 'Computer Lab 304';
+    let resolvedRoom = roomNumber ? String(roomNumber).trim() : null;
+
+    if (resolvedLabId) {
+      const labRow = await db('labs').where({ id: resolvedLabId, organization_id: orgId }).first();
+      if (labRow) {
+        resolvedLabName = labRow.lab_name;
+        resolvedRoom = resolvedRoom || labRow.room_number;
+      }
+    }
+
+    const generatedSystemId = systemId && systemId.trim()
+      ? systemId.trim().toUpperCase()
+      : `WS-${uuidv4().slice(0, 6).toUpperCase()}`;
+
+    // Limit live Demo PC registrations (DEMO-PC-01 & DEMO-PC-02) cleanly to 2 active slots if registering DEMO-PC-*
+    if (/^DEMO-PC-/i.test(generatedSystemId)) {
+      const existingDemoPcs = await db('lab_systems')
+        .where({ organization_id: orgId, data_source: 'real_agent' })
+        .where('system_id', 'like', 'DEMO-PC-%')
+        .whereNot('approval_status', 'revoked');
+      const duplicateDemo = existingDemoPcs.find(d => d.system_id === generatedSystemId);
+      if (!duplicateDemo && existingDemoPcs.length >= 2) {
+        return errorResponse(res, 'Maximum 2 physical demo PCs (DEMO-PC-01 and DEMO-PC-02) are supported for live demonstration. Revoke an existing Demo PC first.', 409);
+      }
     }
 
     const existing = await db('lab_systems')
-      .where({ organization_id: orgId, system_id: systemId.trim().toUpperCase() })
+      .where({ organization_id: orgId, system_id: generatedSystemId })
       .first();
 
     if (existing) {
-      return errorResponse(res, `Workstation with ID '${systemId}' already exists in this organization`, 409);
+      return errorResponse(res, `Workstation with ID '${generatedSystemId}' already exists in this organization`, 409);
     }
 
-    const id = `sys-${systemId.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
-    await db('lab_systems').insert({
+    const resolvedDataSource = dataSource === 'demo_seed' ? 'demo_seed' : 'real_agent';
+    const resolvedApproval = ['pending', 'approved', 'rejected', 'deactivated'].includes(approvalStatus)
+      ? approvalStatus
+      : (resolvedDataSource === 'demo_seed' ? 'approved' : 'pending');
+
+    const id = `sys-${generatedSystemId.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${uuidv4().slice(0, 4)}`;
+    const now = new Date();
+    const resolvedIp = ipAddress && String(ipAddress).trim() ? String(ipAddress).trim() : '0.0.0.0';
+    const resolvedConn = resolvedDataSource === 'demo_seed' ? 'online' : 'offline';
+
+    const insertRow = {
       id,
       organization_id: orgId,
-      system_id: systemId.trim().toUpperCase(),
-      hostname: hostname ? hostname.trim() : `${systemId.trim().toUpperCase()}.campus.local`,
-      ip_address: ipAddress.trim(),
+      system_id: generatedSystemId,
+      hostname: hostname ? hostname.trim() : `${generatedSystemId}.campus.local`,
+      ip_address: resolvedIp,
+      last_ip: resolvedIp,
       mac_address: macAddress ? macAddress.trim() : null,
+      lab_id: resolvedLabId,
       lab_name: resolvedLabName,
-      status: status || 'online',
-      last_heartbeat: new Date()
-    });
+      room_number: resolvedRoom,
+      os_info: osInfo ? String(osInfo).trim() : 'Windows 11 / Pending Agent',
+      agent_version: agentVersion ? String(agentVersion).trim() : 'not_installed',
+      approval_status: resolvedApproval,
+      connection_status: resolvedConn,
+      is_active: true,
+      registered_at: now,
+      data_source: resolvedDataSource,
+      agent_health: resolvedDataSource === 'demo_seed' ? 'simulated' : 'awaiting_enrollment',
+      status: status || resolvedConn,
+      last_heartbeat: resolvedDataSource === 'demo_seed' ? now : null
+    };
+
+    await db('lab_systems').insert(insertRow);
 
     await logAudit({
       userId: req.user.id,
       action: 'WORKSTATION_REGISTERED',
       resourceType: 'LAB_SYSTEM',
-      resourceId: systemId,
+      resourceId: generatedSystemId,
       ipAddress: req.ip,
-      details: { systemId, ipAddress, labName }
+      details: { systemId: generatedSystemId, ipAddress: resolvedIp, labName: resolvedLabName, dataSource: resolvedDataSource, approvalStatus: resolvedApproval }
     });
 
-    return successResponse(res, { id, systemId }, 'Workstation registered successfully', 201);
+    return successResponse(res, insertRow, 'Workstation registered successfully', 201);
   } catch (err) {
     next(err);
   }
@@ -421,7 +557,7 @@ const updateWorkstation = async (req, res, next) => {
   try {
     const orgId = req.user.organization_id || 'org-academic-01';
     const { id } = req.params;
-    const { systemId, hostname, ipAddress, macAddress, labName, status } = req.body;
+    const { systemId, hostname, ipAddress, macAddress, labId, labName, roomNumber, osInfo, status } = req.body;
 
     const workstation = await db('lab_systems')
       .where('organization_id', orgId)
@@ -444,11 +580,25 @@ const updateWorkstation = async (req, res, next) => {
     const updateData = {};
     if (systemId) updateData.system_id = systemId.trim().toUpperCase();
     if (hostname !== undefined) updateData.hostname = hostname ? hostname.trim() : null;
-    if (ipAddress) updateData.ip_address = ipAddress.trim();
+    if (ipAddress) {
+      updateData.ip_address = ipAddress.trim();
+      updateData.last_ip = ipAddress.trim();
+    }
     if (macAddress !== undefined) updateData.mac_address = macAddress ? macAddress.trim() : null;
+    if (labId !== undefined) {
+      updateData.lab_id = labId || null;
+      if (labId) {
+        const labRow = await db('labs').where({ id: labId, organization_id: orgId }).first();
+        if (labRow) {
+          updateData.lab_name = labRow.lab_name;
+          if (roomNumber === undefined) updateData.room_number = labRow.room_number;
+        }
+      }
+    }
     if (labName) updateData.lab_name = labName.trim();
+    if (roomNumber !== undefined) updateData.room_number = roomNumber ? String(roomNumber).trim() : null;
+    if (osInfo !== undefined) updateData.os_info = osInfo ? String(osInfo).trim() : null;
     if (status) updateData.status = status;
-    updateData.last_heartbeat = new Date();
 
     await db('lab_systems').where('id', workstation.id).update(updateData);
 
@@ -1117,19 +1267,53 @@ const updateIncidentStatus = async (req, res, next) => {
       return errorResponse(res, 'Incident not found', 404);
     }
 
-    const validStatuses = ['New', 'Under Review', 'Confirmed', 'False Positive', 'Resolved'];
+    const validStatuses = ['New', 'Under Review', 'Investigating', 'Confirmed', 'False Positive', 'Resolved'];
+    const normalizedStatus = status === 'Investigating' ? 'Under Review' : status;
     if (status && !validStatuses.includes(status)) {
       return errorResponse(res, `Invalid status. Must be one of: ${validStatuses.join(', ')}`, 400);
     }
 
-    const updateData = { updated_at: new Date() };
-    if (status) updateData.status = status;
-    if (notes) updateData.resolution_notes = notes;
+    const now = new Date();
+    let history = [];
+    try {
+      history = incident.resolution_history ? JSON.parse(incident.resolution_history) : [];
+    } catch {
+      history = [];
+    }
+    history.push({
+      timestamp: now.toISOString(),
+      actor: req.user.full_name || req.user.email,
+      action: normalizedStatus ? `STATUS_${normalizedStatus.toUpperCase().replace(/\s+/g, '_')}` : 'NOTE_ADDED',
+      note: notes || `Incident updated to ${normalizedStatus || incident.status}`
+    });
+
+    const updateData = {
+      updated_at: now,
+      resolution_history: JSON.stringify(history)
+    };
+    if (normalizedStatus) updateData.status = normalizedStatus;
+    if (notes) {
+      updateData.resolution_notes = notes;
+      updateData.analyst_notes = notes;
+    }
 
     await db('incidents').where('id', id).update(updateData);
 
+    // Sync linked alert investigation status
+    if (normalizedStatus) {
+      const alertStatus = normalizedStatus === 'Resolved' || normalizedStatus === 'False Positive'
+        ? 'resolved'
+        : 'under_review';
+      await db('alerts').where('incident_id', id).update({
+        investigation_status: alertStatus,
+        is_acknowledged: true,
+        acknowledged_by: req.user.id,
+        acknowledged_at: now
+      });
+    }
+
     // If resolved or marked false positive, restore system status if no other active incidents
-    if (status === 'Resolved' || status === 'False Positive') {
+    if (normalizedStatus === 'Resolved' || normalizedStatus === 'False Positive') {
       if (incident.lab_system_id) {
         const otherIncidents = await db('incidents')
           .where('lab_system_id', incident.lab_system_id)
@@ -1138,10 +1322,14 @@ const updateIncidentStatus = async (req, res, next) => {
           .first();
 
         if (!otherIncidents) {
-          await db('lab_systems').where('id', incident.lab_system_id).update({ status: 'in_exam' });
+          const targetWs = await db('lab_systems').where('id', incident.lab_system_id).first();
+          const restoredStatus = targetWs && targetWs.data_source === 'real_agent'
+            ? (targetWs.connection_status === 'online' ? 'online' : 'offline')
+            : 'in_exam';
+          await db('lab_systems').where('id', incident.lab_system_id).update({ status: restoredStatus });
         }
       }
-    } else if (status === 'Confirmed') {
+    } else if (normalizedStatus === 'Confirmed') {
       if (incident.lab_system_id) {
         await db('lab_systems').where('id', incident.lab_system_id).update({ status: 'violation' });
       }

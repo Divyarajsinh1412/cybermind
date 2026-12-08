@@ -54,7 +54,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const res = await apiGetMe();
           setUser(res.user);
           // Set initial environment based on user role
-          if (res.user.role === 'Examiner' || res.user.role === 'College Administrator' || res.user.role === 'Student') {
+          if (res.user.role === 'Examiner' || res.user.role === 'College Administrator' || res.user.role === 'College IT Administrator' || res.user.role === 'Student') {
             setActiveEnv('academic');
           } else if (res.user.role === 'Business Owner') {
             setActiveEnv('business');
@@ -111,7 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAuthToken(res.token);
     setUser(res.user);
 
-    if (res.user.role === 'Examiner' || res.user.role === 'College Administrator' || res.user.role === 'Student') {
+    if (res.user.role === 'Examiner' || res.user.role === 'College Administrator' || res.user.role === 'College IT Administrator' || res.user.role === 'Student') {
       setActiveEnv('academic');
     } else if (res.user.role === 'Business Owner') {
       setActiveEnv('business');
@@ -135,7 +135,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAuthToken(res.token);
     setUser(res.user);
 
-    if (res.user.role === 'Examiner' || res.user.role === 'College Administrator' || res.user.role === 'Student') {
+    if (res.user.role === 'Examiner' || res.user.role === 'College Administrator' || res.user.role === 'College IT Administrator' || res.user.role === 'Student') {
       setActiveEnv('academic');
     } else if (res.user.role === 'Business Owner') {
       setActiveEnv('business');

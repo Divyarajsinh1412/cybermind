@@ -28,6 +28,8 @@ env/
 .env.local
 .env.*.local
 *.env
+agent_state.json
+agent/config.json
 
 # SQLite local databases and logs
 *.sqlite

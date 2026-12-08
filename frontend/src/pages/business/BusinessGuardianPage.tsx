@@ -159,34 +159,34 @@ export const BusinessGuardianPage: React.FC<BusinessGuardianPageProps> = ({ acti
   const isAttention = condition === 'Attention Required';
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto font-sans text-content-primary">
+    <div className="p-4 sm:p-6 space-y-5 max-w-7xl mx-auto font-sans text-content-primary">
       {/* 1. PAGE HEADER */}
-      <div className="bg-white border border-border rounded-2xl p-6 sm:p-7 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <div className="bg-white border border-border rounded-xl p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-3">
-            <h1 className="text-2xl font-black text-content-primary flex items-center space-x-2.5">
-              <span className="p-2 rounded-xl bg-status-successBg text-status-success">
-                <Briefcase className="w-6 h-6" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[18px] sm:text-[22px] font-bold text-content-primary flex items-center gap-2.5">
+              <span className="p-2 rounded-lg bg-status-successBg text-status-success border border-status-successBorder">
+                <Briefcase className="w-5 h-5" />
               </span>
               <span>Business Guardian</span>
             </h1>
-            <span className="text-xs font-bold uppercase px-3 py-1 rounded-full bg-status-successBg text-status-success border border-status-successBorder">
+            <span className="text-[11px] font-semibold uppercase px-2.5 py-0.5 rounded-md bg-status-successBg text-status-success border border-status-successBorder">
               Executive Portal
             </span>
           </div>
-          <p className="text-sm text-content-secondary mt-1.5 font-medium">
-            {overview?.companyName || 'Apex Horizon Logistics & Retail'} • Plain-English cybersecurity risk visibility for business leadership.
+          <p className="text-[13px] sm:text-[14px] text-content-secondary mt-1">
+            {overview?.companyName || 'Organization Security Overview'} • Plain-English cybersecurity risk visibility for leadership.
           </p>
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             onClick={() => {
               setSelectedReportType('monthly');
               setShowReportModal(true);
             }}
-            className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-white hover:bg-surface-subtle border border-border text-content-primary text-xs sm:text-sm font-bold transition shadow-xs hover:border-brand-primary/40"
+            className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-white hover:bg-surface-subtle border border-border text-content-primary text-[13px] font-semibold transition-colors duration-150"
           >
             <Download className="w-4 h-4 text-brand-primary" />
             <span>Download Security Report</span>
@@ -266,21 +266,21 @@ export const BusinessGuardianPage: React.FC<BusinessGuardianPageProps> = ({ acti
 
       {/* 3. TAB VIEW: OVERVIEW & ALERTS */}
       {activeTab === 'overview' && (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* Overall Security Condition Banner */}
           <div
-            className={`p-6 sm:p-8 rounded-2xl border shadow-card transition-all ${
+            className={`p-5 rounded-xl border shadow-card transition-colors duration-150 ${
               isCritical
-                ? 'bg-status-criticalBg/60 border-status-critical/40'
+                ? 'bg-status-criticalBg/50 border-status-critical/40'
                 : isAttention
-                ? 'bg-status-warningBg/60 border-status-warning/40'
-                : 'bg-status-successBg/60 border-status-success/40'
+                ? 'bg-status-warningBg/50 border-status-warning/40'
+                : 'bg-status-successBg/50 border-status-success/40'
             }`}
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-              <div className="flex items-start space-x-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-start gap-3.5">
                 <div
-                  className={`p-3 rounded-2xl shrink-0 shadow-md ${
+                  className={`p-2.5 rounded-xl shrink-0 shadow-xs ${
                     isCritical
                       ? 'bg-status-critical text-white'
                       : isAttention
@@ -289,20 +289,20 @@ export const BusinessGuardianPage: React.FC<BusinessGuardianPageProps> = ({ acti
                   }`}
                 >
                   {isProtected ? (
-                    <ShieldCheck className="w-8 h-8" />
+                    <ShieldCheck className="w-6 h-6" />
                   ) : isCritical ? (
-                    <ShieldAlert className="w-8 h-8" />
+                    <ShieldAlert className="w-6 h-6" />
                   ) : (
-                    <AlertTriangle className="w-8 h-8" />
+                    <AlertTriangle className="w-6 h-6" />
                   )}
                 </div>
                 <div>
-                  <div className="flex items-center space-x-2.5">
-                    <span className="text-xs font-bold uppercase tracking-wider text-content-tertiary">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[12px] font-semibold uppercase tracking-wider text-content-tertiary">
                       Current Security Condition
                     </span>
                     <span
-                      className={`px-3 py-0.5 rounded-full text-xs font-bold uppercase ${
+                      className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold uppercase ${
                         isCritical
                           ? 'bg-status-critical text-white'
                           : isAttention
@@ -313,49 +313,49 @@ export const BusinessGuardianPage: React.FC<BusinessGuardianPageProps> = ({ acti
                       {condition}
                     </span>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-black text-content-primary mt-1">
-                    {overview?.statusDescription}
+                  <h2 className="text-[18px] sm:text-[20px] font-bold text-content-primary mt-1 leading-snug">
+                    {loading ? 'Loading organizational security posture...' : overview?.statusDescription}
                   </h2>
-                  <p className="text-xs sm:text-sm text-content-secondary mt-1 font-medium">
-                    Last successful data collection:{' '}
-                    <span className="font-mono font-bold">
-                      {new Date(overview?.lastCollectionTimestamp || Date.now()).toLocaleTimeString()}
+                  <p className="text-[12px] sm:text-[13px] text-content-secondary mt-1">
+                    Last data collection:{' '}
+                    <span className="font-mono font-semibold">
+                      {overview?.lastCollectionTimestamp ? new Date(overview.lastCollectionTimestamp).toLocaleTimeString() : '—'}
                     </span>
                   </p>
                 </div>
               </div>
 
-              {/* Status Checklist Summary Badges - Clear, comfortable & readable */}
-              <div className="flex flex-col items-start sm:items-end justify-center gap-2 shrink-0">
-                <div className="flex items-center space-x-2.5 px-3.5 py-1.5 rounded-xl bg-white border border-border shadow-2xs">
-                  <span className="text-xs font-semibold text-content-secondary">Important Unresolved Issues:</span>
-                  <span className={`px-2 py-0.5 rounded-md text-xs font-black ${
-                    (overview?.unresolvedIncidentsCount || 0) > 0
+              {/* Status Checklist Summary Badges */}
+              <div className="flex flex-col items-start lg:items-end justify-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-border">
+                  <span className="text-[12px] font-medium text-content-secondary">Unresolved Issues:</span>
+                  <span className={`px-2 py-0.5 rounded text-[12px] font-bold ${
+                    (overview?.unresolvedIncidentsCount ?? 0) > 0
                       ? 'bg-status-criticalBg text-status-critical border border-status-criticalBorder'
                       : 'bg-status-successBg text-status-success border border-status-successBorder'
                   }`}>
-                    {overview?.unresolvedIncidentsCount || 0}
+                    {loading ? '—' : (overview?.unresolvedIncidentsCount ?? 0)}
                   </span>
                 </div>
 
-                <div className="flex items-center space-x-2.5 px-3.5 py-1.5 rounded-xl bg-white border border-border shadow-2xs">
-                  <span className="text-xs font-semibold text-content-secondary">Devices Requiring Attention:</span>
-                  <span className="px-2 py-0.5 rounded-md bg-surface-subtle text-content-primary border border-border font-black text-xs">
-                    {overview?.devicesRequiringAttention || 0}
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-border">
+                  <span className="text-[12px] font-medium text-content-secondary">Devices Requiring Attention:</span>
+                  <span className="px-2 py-0.5 rounded bg-surface-subtle text-content-primary border border-border font-bold text-[12px]">
+                    {loading ? '—' : (overview?.devicesRequiringAttention ?? 0)}
                   </span>
                 </div>
 
-                <div className="flex items-center space-x-2.5 px-3.5 py-1.5 rounded-xl bg-white border border-border shadow-2xs">
-                  <span className="text-xs font-semibold text-content-secondary">Monitored Events This Week:</span>
-                  <span className="px-2 py-0.5 rounded-md bg-brand-50 text-brand-primary border border-brand-200 font-black text-xs">
-                    {overview?.eventsThisWeek || 14}
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-border">
+                  <span className="text-[12px] font-medium text-content-secondary">Events This Week:</span>
+                  <span className="px-2 py-0.5 rounded bg-brand-50 text-brand-primary border border-brand-200 font-bold text-[12px]">
+                    {loading ? '—' : (overview?.eventsThisWeek ?? 0)}
                   </span>
                 </div>
               </div>
             </div>
 
             {/* Honest Disclosure Notice */}
-            <div className="mt-5 pt-3.5 border-t border-border/60 text-xs text-content-secondary flex items-start space-x-2.5">
+            <div className="mt-4 pt-3 border-t border-border/60 text-[12px] text-content-secondary flex items-start gap-2">
               <Info className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
               <span>
                 {overview?.disclosureNotice ||
@@ -364,48 +364,54 @@ export const BusinessGuardianPage: React.FC<BusinessGuardianPageProps> = ({ acti
             </div>
           </div>
 
-          {/* Horizontal Executive Metrics Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white border border-border rounded-xl p-5 shadow-card hover:shadow-card-hover transition-all">
-              <p className="text-xs font-bold text-content-tertiary uppercase tracking-wider">Total Office Devices</p>
-              <div className="flex items-baseline space-x-2 mt-2">
-                <span className="text-3xl font-black text-content-primary">{assets.length || 8}</span>
-                <span className="text-xs text-status-success font-bold">Active</span>
+          {/* Horizontal Executive Metrics Cards (16-24px spacing, real API values) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-shadow duration-150">
+              <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">Total Office Devices</p>
+              <div className="flex items-baseline gap-2 mt-1.5">
+                <span className="text-[24px] font-bold text-content-primary">{loading ? '—' : assets.length}</span>
+                <span className="text-[12px] text-status-success font-semibold">Monitored</span>
               </div>
-              <p className="text-xs text-content-secondary mt-1">All computers monitored</p>
+              <p className="text-[12px] text-content-secondary mt-1">Registered organization endpoints</p>
             </div>
 
-            <div className="bg-white border border-border rounded-xl p-5 shadow-card hover:shadow-card-hover transition-all">
-              <p className="text-xs font-bold text-content-tertiary uppercase tracking-wider">Important Security Alerts</p>
-              <div className="flex items-baseline space-x-2 mt-2">
+            <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-shadow duration-150">
+              <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">Security Alerts</p>
+              <div className="flex items-baseline gap-2 mt-1.5">
                 <span
-                  className={`text-3xl font-black ${
+                  className={`text-[24px] font-bold ${
                     alerts.length > 0 ? 'text-status-warning' : 'text-status-success'
                   }`}
                 >
-                  {alerts.length}
+                  {loading ? '—' : alerts.length}
                 </span>
-                <span className="text-xs text-content-secondary font-medium">To Review</span>
+                <span className="text-[12px] text-content-secondary font-medium">To Review</span>
               </div>
-              <p className="text-xs text-content-secondary mt-1">Requires leadership attention</p>
+              <p className="text-[12px] text-content-secondary mt-1">Requires leadership attention</p>
             </div>
 
-            <div className="bg-white border border-border rounded-xl p-5 shadow-card hover:shadow-card-hover transition-all">
-              <p className="text-xs font-bold text-content-tertiary uppercase tracking-wider">Security Health Grade</p>
-              <div className="flex items-baseline space-x-2 mt-2">
-                <span className="text-3xl font-black text-brand-primary">A-</span>
-                <span className="text-xs text-content-secondary font-bold">94%</span>
+            <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-shadow duration-150">
+              <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">Security Health Grade</p>
+              <div className="flex items-baseline gap-2 mt-1.5">
+                <span className="text-[24px] font-bold text-brand-primary">
+                  {loading ? '—' : (summary?.overallGrade?.split(' ')[0] || 'N/A')}
+                </span>
+                <span className="text-[12px] text-content-secondary font-semibold">
+                  {report?.complianceScore || ''}
+                </span>
               </div>
-              <p className="text-xs text-content-secondary mt-1">Good institutional standing</p>
+              <p className="text-[12px] text-content-secondary mt-1">Policy compliance posture</p>
             </div>
 
-            <div className="bg-white border border-border rounded-xl p-5 shadow-card hover:shadow-card-hover transition-all">
-              <p className="text-xs font-bold text-content-tertiary uppercase tracking-wider">Automated Safeguards</p>
-              <div className="flex items-baseline space-x-2 mt-2">
-                <span className="text-3xl font-black text-status-success">14</span>
-                <span className="text-xs text-content-secondary font-medium">Blocked</span>
+            <div className="bg-white border border-border rounded-xl p-4 shadow-card hover:shadow-card-hover transition-shadow duration-150">
+              <p className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider">Blocked Attempts</p>
+              <div className="flex items-baseline gap-2 mt-1.5">
+                <span className="text-[24px] font-bold text-status-success">
+                  {loading ? '—' : (summary?.suspiciousActivitiesPrevented ?? 0)}
+                </span>
+                <span className="text-[12px] text-content-secondary font-medium">Safeguarded</span>
               </div>
-              <p className="text-xs text-content-secondary mt-1">Threats neutralised this month</p>
+              <p className="text-[12px] text-content-secondary mt-1">Suspicious activities prevented</p>
             </div>
           </div>
 

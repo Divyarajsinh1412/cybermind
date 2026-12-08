@@ -269,43 +269,43 @@ export const PTDLPage: React.FC<PTDLPageProps> = ({ activeNavView = 'ptdl-overvi
   };
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto font-sans text-content-primary">
+    <div className="p-4 sm:p-6 space-y-5 max-w-7xl mx-auto font-sans text-content-primary">
       {/* 1. Header Section */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border">
+      <div className="bg-white border border-border rounded-xl p-5 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2">
-            <span className="text-[10px] font-semibold tracking-wider text-brand-primary uppercase px-2 py-0.5 rounded bg-brand-primary/10 border border-brand-primary/20">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold tracking-wider text-brand-primary uppercase px-2 py-0.5 rounded bg-brand-50 border border-brand-200">
               Network Threat Protection
             </span>
-            <span className="text-[10px] text-content-tertiary">|</span>
-            <span className="text-xs text-content-secondary font-mono">
+            <span className="text-[11px] text-content-tertiary">|</span>
+            <span className="text-[12px] text-content-secondary font-mono">
               Mode: {overview?.config?.deploymentMode === 'passive' ? 'Passive SPAN/TAP' : 'Inline Gateway (Virtual Lab)'}
             </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-status-success inline-block animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-status-success inline-block" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-content-primary mt-1">
+          <h1 className="text-[18px] sm:text-[22px] font-bold tracking-tight text-content-primary mt-1.5">
             CyberMind PTDL – Pre-Firewall Threat Detection Layer
           </h1>
-          <p className="text-xs text-content-secondary mt-0.5">
-            Intelligent early threat detection and SOAR pre-enforcement intelligence operating alongside perimeter firewalls.
+          <p className="text-[13px] sm:text-[14px] text-content-secondary mt-0.5">
+            Early network anomaly detection and SOAR pre-enforcement intelligence operating alongside perimeter firewalls.
           </p>
         </div>
 
-        <div className="flex items-center space-x-2.5">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             onClick={fetchData}
             disabled={refreshing}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-border bg-white hover:bg-surface-subtle text-xs font-medium text-content-secondary transition shadow-xs"
+            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-lg border border-border bg-white hover:bg-surface-subtle text-[13px] font-semibold text-content-secondary hover:text-content-primary transition-colors duration-150"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand-primary' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-brand-primary' : ''}`} />
             <span>Sync Telemetry</span>
           </button>
 
           <button
             onClick={() => setActiveTab('simulation')}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-brand-primary hover:bg-brand-primary/90 text-white text-xs font-medium transition shadow-xs"
+            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-brand-primary hover:bg-brand-primary/90 text-white text-[13px] font-semibold transition-colors duration-150 shadow-2xs"
           >
-            <Play className="w-3.5 h-3.5" />
+            <Play className="w-4 h-4" />
             <span>Simulate Scenario</span>
           </button>
         </div>
@@ -400,62 +400,62 @@ export const PTDLPage: React.FC<PTDLPageProps> = ({ activeNavView = 'ptdl-overvi
       {/* TAB 1: PTDL OVERVIEW */}
       {/* ========================================================================= */}
       {activeTab === 'overview' && (
-        <div className="space-y-6">
-          {/* Executive Metric Cards - Comfortably Sized */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white p-5 rounded-xl border border-border shadow-card hover:shadow-card-hover transition-all">
-              <span className="text-xs font-bold text-content-tertiary uppercase tracking-wider block">Packets Processed</span>
-              <div className="flex items-baseline space-x-2 mt-2">
-                <span className="text-3xl font-black tracking-tight text-content-primary">
-                  {(overview?.config?.packetsProcessed || 0).toLocaleString()}
+        <div className="space-y-5">
+          {/* Executive Metric Cards - Compact Enterprise Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-4 rounded-xl border border-border shadow-card hover:shadow-card-hover transition-shadow duration-150">
+              <span className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider block">Packets Processed</span>
+              <div className="flex items-baseline gap-2 mt-1.5">
+                <span className="text-[24px] font-bold tracking-tight text-content-primary">
+                  {(overview?.config?.packetsProcessed ?? 0).toLocaleString()}
                 </span>
-                <span className="text-xs text-content-tertiary font-mono">Packets</span>
+                <span className="text-[12px] text-content-tertiary font-mono">Packets</span>
               </div>
-              <span className="text-xs text-content-secondary block mt-1">
+              <span className="text-[12px] text-content-secondary block mt-1">
                 TAP: <strong className="font-mono text-content-primary">{overview?.config?.tapInterface || 'eth0-mirror'}</strong>
               </span>
             </div>
 
-            <div className="bg-white p-5 rounded-xl border border-border shadow-card hover:shadow-card-hover transition-all">
-              <span className="text-xs font-bold text-content-tertiary uppercase tracking-wider block">Threat Detections</span>
-              <div className="flex items-baseline space-x-2 mt-2">
-                <span className="text-3xl font-black tracking-tight text-status-critical">
-                  {overview?.metrics?.totalDetections || 0}
+            <div className="bg-white p-4 rounded-xl border border-border shadow-card hover:shadow-card-hover transition-shadow duration-150">
+              <span className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider block">Threat Detections</span>
+              <div className="flex items-baseline gap-2 mt-1.5">
+                <span className="text-[24px] font-bold tracking-tight text-status-critical">
+                  {overview?.metrics?.totalDetections ?? 0}
                 </span>
-                <span className="text-xs font-bold text-status-critical">
-                  {overview?.metrics?.criticalCount || 0} Critical
+                <span className="text-[12px] font-semibold text-status-critical">
+                  {overview?.metrics?.criticalCount ?? 0} Critical
                 </span>
               </div>
-              <span className="text-xs text-content-secondary block mt-1">
-                Across 10 detection capabilities
+              <span className="text-[12px] text-content-secondary block mt-1">
+                Categorized telemetry flags
               </span>
             </div>
 
-            <div className="bg-white p-5 rounded-xl border border-border shadow-card hover:shadow-card-hover transition-all">
-              <span className="text-xs font-bold text-content-tertiary uppercase tracking-wider block">Pending SOAR Requests</span>
-              <div className="flex items-baseline space-x-2 mt-2">
-                <span className="text-3xl font-black tracking-tight text-content-primary">
-                  {overview?.metrics?.pendingPreventionRequests || 0}
+            <div className="bg-white p-4 rounded-xl border border-border shadow-card hover:shadow-card-hover transition-shadow duration-150">
+              <span className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider block">Pending SOAR Requests</span>
+              <div className="flex items-baseline gap-2 mt-1.5">
+                <span className="text-[24px] font-bold tracking-tight text-content-primary">
+                  {overview?.metrics?.pendingPreventionRequests ?? 0}
                 </span>
-                <span className="text-xs text-status-warning font-bold">Review</span>
+                <span className="text-[12px] text-status-warning font-semibold">Review</span>
               </div>
-              <span className="text-xs text-content-secondary block mt-1">
+              <span className="text-[12px] text-content-secondary block mt-1">
                 Firewall API pre-enforcement
               </span>
             </div>
 
-            <div className="bg-white p-5 rounded-xl border border-border shadow-card hover:shadow-card-hover transition-all">
-              <span className="text-xs font-bold text-content-tertiary uppercase tracking-wider block">Firewall Integration</span>
-              <div className="flex items-baseline space-x-2 mt-2">
-                <span className="text-xl font-black text-content-primary truncate">
+            <div className="bg-white p-4 rounded-xl border border-border shadow-card hover:shadow-card-hover transition-shadow duration-150">
+              <span className="text-[12px] font-semibold text-content-tertiary uppercase tracking-wider block">Firewall Integration</span>
+              <div className="flex items-baseline gap-2 mt-1.5">
+                <span className="text-[18px] font-bold text-content-primary truncate">
                   {overview?.firewallIntegration?.adapter?.split(' ')[0] || 'pfSense'}
                 </span>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-status-success/15 text-status-success">
-                  {overview?.firewallIntegration?.status || 'Connected'}
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-status-successBg text-status-success border border-status-successBorder">
+                  {overview?.firewallIntegration?.status || 'Standby'}
                 </span>
               </div>
-              <span className="text-xs text-content-secondary block mt-1">
-                Latency: <strong className="font-mono">{overview?.firewallIntegration?.latencyMs || 14}ms</strong> (Pre-Enforcement)
+              <span className="text-[12px] text-content-secondary block mt-1">
+                Latency: <strong className="font-mono">{overview?.firewallIntegration?.latencyMs ?? '—'}ms</strong>
               </span>
             </div>
           </div>

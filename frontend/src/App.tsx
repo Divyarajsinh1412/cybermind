@@ -19,6 +19,7 @@ export const AppContent: React.FC = () => {
   const [showGlobalReport, setShowGlobalReport] = useState(false);
   const [activeNavView, setActiveNavView] = useState<string>('exam-sentinel');
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   if (loading) {
     return (
@@ -46,12 +47,13 @@ export const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-surface-bg text-content-primary flex flex-col font-sans antialiased">
+    <div className="h-screen bg-surface-bg text-content-primary flex flex-col font-sans antialiased overflow-hidden">
       {/* Top Application Bar */}
       <Header
         onOpenNotifications={() => {}}
         onOpenAuditReport={() => setShowGlobalReport(true)}
         onOpenPlatformGuide={() => setActiveNavView('platform-guide')}
+        onToggleMobileMenu={() => setMobileSidebarOpen(prev => !prev)}
         onTriggerDemo={() => {
           setActiveEnv('academic');
           setActiveNavView('exam-sentinel');
@@ -59,15 +61,18 @@ export const AppContent: React.FC = () => {
       />
 
       {/* Main Workspace with Left Sidebar & Central Viewport */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden relative">
         {/* Left Role-Based Task Navigation Sidebar */}
         <Sidebar
           activeView={activeNavView}
+          isOpenMobile={mobileSidebarOpen}
+          onCloseMobile={() => setMobileSidebarOpen(false)}
           onSelectView={(view) => {
             setActiveNavView(view);
             if (
               view === 'exam-sentinel' ||
               view === 'exam-monitoring' ||
+              view === 'live-monitoring' ||
               view === 'lab-workstations' ||
               view === 'students' ||
               view === 'exam-sessions' ||

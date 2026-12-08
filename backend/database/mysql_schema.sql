@@ -475,3 +475,48 @@ CREATE TABLE IF NOT EXISTS ptdl_prevention_requests (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     executed_at TIMESTAMP NULL
 ) ENGINE=InnoDB;
+
+-- =============================================================================
+-- ACADEMIC GUARDIAN REAL WORKSTATION MONITORING EXTENSIONS
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS labs (
+    id VARCHAR(36) PRIMARY KEY,
+    organization_id VARCHAR(36) NOT NULL,
+    lab_name VARCHAR(150) NOT NULL,
+    room_number VARCHAR(50) NULL,
+    department VARCHAR(150) NULL,
+    capacity INT DEFAULT 30,
+    status VARCHAR(30) DEFAULT 'active',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS device_enrollments (
+    id VARCHAR(36) PRIMARY KEY,
+    organization_id VARCHAR(36) NOT NULL,
+    workstation_id VARCHAR(36) NOT NULL,
+    token_hash VARCHAR(128) UNIQUE NOT NULL,
+    token_prefix VARCHAR(16) NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    used_at TIMESTAMP NULL,
+    revoked_at TIMESTAMP NULL,
+    created_by VARCHAR(36) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
+    FOREIGN KEY (workstation_id) REFERENCES lab_systems(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS device_heartbeats (
+    id VARCHAR(36) PRIMARY KEY,
+    workstation_id VARCHAR(36) NOT NULL,
+    agent_version VARCHAR(50) NULL,
+    agent_health VARCHAR(30) DEFAULT 'healthy',
+    cpu_percent DOUBLE NULL,
+    memory_percent DOUBLE NULL,
+    disk_free_gb DOUBLE NULL,
+    uptime_seconds INT NULL,
+    ip_address VARCHAR(64) NULL,
+    os_info VARCHAR(255) NULL,
+    received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (workstation_id) REFERENCES lab_systems(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

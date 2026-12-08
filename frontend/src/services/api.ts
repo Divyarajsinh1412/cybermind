@@ -68,8 +68,22 @@ export const apiGetRoles = () => request<any[]>('/auth/roles');
 
 export const apiGetMe = () => request<{ user: any }>('/auth/me');
 
+export const apiGetSsoConfig = () => request<any>('/auth/sso/config');
+
 // 2. ACADEMIC GUARDIAN
 export const apiGetAcademicOverview = () => request<any>('/academic/overview');
+export const apiGetLiveMonitoring = () => request<any>('/academic/monitoring/live');
+export const apiGetLabs = () => request<any[]>('/academic/labs');
+export const apiCreateLab = (data: {
+  labName: string;
+  roomNumber?: string;
+  department?: string;
+  capacity?: number;
+}) => request<any>('/academic/labs', { method: 'POST', body: JSON.stringify(data) });
+export const apiUpdateLab = (id: string, data: any) =>
+  request<any>(`/academic/labs/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+export const apiDeleteLab = (id: string) =>
+  request<any>(`/academic/labs/${id}`, { method: 'DELETE' });
 export const apiGetLabSystems = () => request<any[]>('/academic/lab-systems');
 export const apiGetStudents = (params?: { department?: string; semester?: number; search?: string }) => {
   const query = new URLSearchParams(params as any).toString();
@@ -92,11 +106,16 @@ export const apiDeleteStudent = (id: string) =>
   request<any>(`/academic/students/${id}`, { method: 'DELETE' });
 
 export const apiCreateWorkstation = (data: {
-  systemId: string;
+  systemId?: string;
   hostname?: string;
-  ipAddress: string;
+  ipAddress?: string;
   macAddress?: string;
+  labId?: string;
   labName?: string;
+  roomNumber?: string;
+  osInfo?: string;
+  approvalStatus?: string;
+  dataSource?: string;
   status?: string;
 }) => request<any>('/academic/workstations', { method: 'POST', body: JSON.stringify(data) });
 
@@ -105,6 +124,46 @@ export const apiUpdateWorkstation = (id: string, data: any) =>
 
 export const apiDeleteWorkstation = (id: string) =>
   request<any>(`/academic/workstations/${id}`, { method: 'DELETE' });
+
+export const apiGetWorkstationDetails = (id: string) =>
+  request<any>(`/academic/workstations/${id}/details`);
+
+export const apiApproveWorkstation = (id: string) =>
+  request<any>(`/academic/workstations/${id}/approve`, { method: 'POST' });
+
+export const apiRejectWorkstation = (id: string, reason?: string) =>
+  request<any>(`/academic/workstations/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) });
+
+export const apiDeactivateWorkstation = (id: string, reason?: string) =>
+  request<any>(`/academic/workstations/${id}/deactivate`, { method: 'POST', body: JSON.stringify({ reason }) });
+
+export const apiReactivateWorkstation = (id: string) =>
+  request<any>(`/academic/workstations/${id}/reactivate`, { method: 'POST' });
+
+export const apiGenerateEnrollmentToken = (id: string, ttlMinutes = 60) =>
+  request<any>(`/academic/workstations/${id}/enrollment-token`, {
+    method: 'POST',
+    body: JSON.stringify({ ttlMinutes })
+  });
+
+export const apiRevokeEnrollmentToken = (enrollmentId: string) =>
+  request<any>(`/academic/enrollments/${enrollmentId}/revoke`, { method: 'POST' });
+
+export const apiRevokeWorkstation = (id: string, reason?: string) =>
+  request<any>(`/academic/workstations/${id}/revoke`, { method: 'POST', body: JSON.stringify({ reason }) });
+
+export const apiGetNetworkInfo = () => request<any>('/academic/network-info');
+
+export const apiGetAcademicAlerts = (dataSource?: string) =>
+  request<any[]>(`/academic/alerts${dataSource ? `?dataSource=${encodeURIComponent(dataSource)}` : ''}`);
+
+export const apiAcknowledgeAcademicAlert = (alertId: string, analystNotes?: string, investigationStatus?: string) =>
+  request<any>(`/academic/alerts/${alertId}/acknowledge`, {
+    method: 'POST',
+    body: JSON.stringify({ analystNotes, investigationStatus })
+  });
+
+export const apiGetStudentPortal = () => request<any>('/academic/student-portal');
 
 export const apiGetExamSessions = () => request<any[]>('/academic/exam-sessions');
 export const apiCreateExamSession = (data: any) =>
@@ -216,6 +275,8 @@ export const apiUpdateIncidentStatus = (id: string, status: string, resolutionNo
   });
 export const apiAcknowledgeAlert = (alertId: string) =>
   request(`/incidents/alerts/${alertId}/acknowledge`, { method: 'POST' });
+export const apiAddIncidentNote = (id: string, note: string) =>
+  request<any>(`/incidents/${id}/notes`, { method: 'POST', body: JSON.stringify({ note }) });
 
 // 6. CONTROLLED PREVENTION
 export const apiExecutePrevention = (data: {
